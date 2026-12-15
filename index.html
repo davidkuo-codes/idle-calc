@@ -68,7 +68,8 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 .gl small b{color:#ffd23d;font-weight:700}
 .gp input{background:#221d27;border-color:#544b5d;color:#fff;font:600 18px Fredoka,"Noto Sans TC",sans-serif;text-align:right;padding:7px 10px}
 .gp input:focus{border-color:var(--gold)}
-.gq{font-size:12px;color:var(--mute);text-align:right}.gq:empty{display:none}.gp .gq{color:#b9b0bd}
+.fx.u i[hidden]{display:none}
+.fx.u.nu input{padding-right:10px}
 .gt{margin:2px 4px 0;font-size:15px;font-weight:900;color:#e4dde6;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
 .gt small{font-size:12.5px;font-weight:500;color:#b9b0bd}
 .gt:not(:first-child){margin-top:8px}
@@ -384,7 +385,7 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
       <span class="fx pre lv"><i>Lv</i><input type="number" id="cd" aria-describedby="w_cd" inputmode="numeric" min="0" enterkeyhint="next"></span>
       <p class="warn" id="w_cd" role="status" hidden></p></div>
     <p class="gt">進度<small>養成規劃、推關共用</small></p>
-    <div class="vf v2 prog"><label>手上的喵幣<input type="text" id="wkG" inputmode="decimal" autocomplete="off" placeholder="例如 1.1（單位 M）"><small class="gq" aria-hidden="true"></small></label><label>目前過到第幾關<input type="number" id="pMax" inputmode="numeric" min="1" max="150" step="1" placeholder="例如 45"></label></div>
+    <div class="vf v2 prog"><label>手上的喵幣<span class="fx u"><i>M</i><input type="text" id="wkG" inputmode="decimal" autocomplete="off" placeholder="例如 1.1"></span></label><label>目前過到第幾關<input type="number" id="pMax" inputmode="numeric" min="1" max="150" step="1" placeholder="例如 45"></label></div>
     <p class="gt">裝備<small>目前裝著的大砲和戰車</small></p>
     <div class="gc eq" role="group" aria-labelledby="eqCannon"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="20" width="26" height="12" rx="3" transform="rotate(-25 19 26)" fill="#5a5260"/><rect x="26" y="8" width="12" height="20" rx="2" transform="rotate(-25 32 18)" fill="#9a93a0"/><circle cx="12" cy="36" r="5" fill="#2b2531" stroke="#9a93a0" stroke-width="3"/></svg></span>
       <span class="gl" id="eqCannon">大砲</span>
@@ -480,7 +481,7 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
     </details>
     <h3 class="ph">推薦點法</h3>
     <div class="vf v4">
-      <label>能花的喵幣<input type="text" id="pGold" inputmode="decimal" autocomplete="off" placeholder="例如 45（單位 M）"><small class="gq" aria-hidden="true"></small></label>
+      <label>能花的喵幣<span class="fx u"><i>M</i><input type="text" id="pGold" inputmode="decimal" autocomplete="off" placeholder="例如 45"></span></label>
     </div>
     <div class="vo" id="planOut" aria-live="polite"></div>
     <h3 class="ph">想推到第幾關？</h3>
@@ -521,7 +522,7 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
     <div class="vf v4"><div class="tkt"><span>離週結算還有</span><div><label><input type="number" id="tkDay" inputmode="numeric" min="0" max="7" step="1" placeholder="0" aria-label="離週結算還有幾天"><i>天</i></label><label><input type="number" id="tkHr" inputmode="numeric" min="0" max="23" step="1" placeholder="0" aria-label="離週結算還有幾小時"><i>小時</i></label></div></div>
       <label>手上的貓條<input type="number" id="tk" inputmode="numeric" min="0" step="50" placeholder="例如 5000"></label>
       <label>每天大約拿到多少貓條<input type="number" id="tkD" inputmode="numeric" min="0" step="50" placeholder="例如 500"></label>
-      <label>手上的喵幣<input type="text" id="tkG" inputmode="decimal" autocomplete="off" placeholder="例如 1.1（單位 M），可不填"><small class="gq" aria-hidden="true"></small></label></div>
+      <label>手上的喵幣<span class="fx u"><i>M</i><input type="text" id="tkG" inputmode="decimal" autocomplete="off" placeholder="例如 1.1，可不填"></span></label></div>
     <div class="tks" id="tkS"></div>
     <details class="adv"><summary>手上的裝備數量（影響不大，可以不填）</summary>
       <p class="hint" style="margin-top:0">照裝備頁每一格的數字填，例如 3/5 填 3。5 個會合成 1 個下一級。</p>
@@ -588,8 +589,8 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
 const DEF={atk:10450,hp:6000,cr:30,cd:50,eqA:1500,eqAp:0,eqH:2000,eqHp:0,
   grow:20,vSt:'best',vSrc:'shop',vSh:3,vH:3,vM:0,vGold:'',
   pR:0.881,pGrow:4,pHJ:20,pAGrow:1.5,pAJ:15,pRe:3,pGate:2,pTarget:'',pGold:'',pCr:false,pRatL:[4,4,0,1],pLv:['','','',''],tk:'',tkD:'',tkDay:'',tkHr:'',wkM:'w',wkAll:'',pMax:'',sLv:[5,2],sXp:[0,0],sNeed:[800,300],inv:[Array(20).fill(0),Array(20).fill(0)],
-  stages:[[9,464,3400,696],[10,472,10400,2000],[11,480,12500,2500],[12,492,15000,3000],[13,504,18000,3600],[14,516,21600,4300],[15,528,25900,5100],[16,540,31100,6200],[17,552,37300,7400],[18,564,44800,8900],[19,576,53800,10700],[20,588,80700,16100],[21,600,88800,17700],[22,616,97600,19500],[23,632,107400,21400],[24,648,118200,23600],[25,664,130000,26000],[26,680,143000,28600],[27,696,157300,31400],[28,712,173000,34600],[29,728,190300,38000],[30,744,247400,49400],[31,760,272200,54400],[32,800,299400,59900],[33,840,329300,65800],[34,884,362300,72400],[35,928,398500,79700],[36,976,438300,87600],[37,1024,482200,96400],[38,1076,'',''],[39,1128,'',''],[40,1184,700100,140020],[41,1244,756100,151220],[42,1292,816600,163320],[43,1344,882020,176404],[44,1396,952580,190516],[45,1452,1028790,205758],[46,1512,1111090,222218],[47,1572,1199980,239996],[48,1636,1295980,259196],[49,1700,1399655,279931],[50,1768,1679585,335917],[51,1840,1746770,349354],[52,1912,1816640,363328],[53,1988,1889305,377861],[54,2068,1964880,392976],[55,2152,2039180,407836],[56,2240,2123880,424776],[57,2328,2211550,442310],[58,2420,2295680,459136],[59,2516,2389730,477946],[60,2616,2868430,573686],[61,2708,2982480,596496],[62,2804,3099030,619806],[63,2904,3228400,645680],[64,3004,3355880,671176],[65,3108,3492150,698430],[66,3216,3628300,725660],[67,3328,3774830,754966],[68,3444,3926980,785396],[69,3564,4082730,816546],[70,3688,4695080,939016],[71,3816,4884780,976956],[72,3948,5075700,1015140],[73,4088,5277730,1055546],[74,4232,5494530,1098906],[75,4380,5711330,1142266],[76,4532,5938580,1187716],[77,4692,6172030,1234406],[78,4856,6429480,1285896],[79,5024,6683130,1336626],[80,5200,7665080,1533016],[81,5384,7980830,1596166],[82,5572,8310880,1662176],[83,5768,8626950,1725390],[84,5968,8973230,1794646],[85,6176,9368700,1873740],[86,6392,9720130,1944026],[87,6616,10120030,2024006],[88,6848,10503680,2100736],[89,7088,10933380,2186676],[90,7336,12589280,2517856],[91,7592,13072580,2614516],[92,7856,13598780,2719756],[93,8132,14163080,2832616],[94,8416,14724200,2944840],[95,8712,15309780,3061956],[96,9016,15903580,3180716],[97,9332,16565780,3313156],[98,9660,17214830,3442966],[99,10000,17910900,3582180],[100,10352,23277380,4655476],[101,10716,24137100,4827420],[102,11092,25020300,5004060],[103,11480,25946250,5189250],[104,11880,26941050,5388210],[105,12296,27902930,5580586],[106,12728,28946030,5789206],[107,13172,30016150,6003230],[108,13632,31136000,6227200],[109,14108,32263430,6452686],[110,14600,36802280,7360456],[111,15112,38145830,7629166],[112,15640,39586500,7917300],[113,16188,41027180,8205436],[114,16756,42549080,8509816],[115,17344,44131230,8826246],[116,17952,45765750,9153150],[117,18580,47443030,9488606],[118,19232,49216200,9843240],[119,19904,51032130,10206426],[120,20600,58162900,11632580]],
-  dataV:8};
+  stages:[[9,464,3400,696],[10,472,10400,2000],[11,480,12500,2500],[12,492,15000,3000],[13,504,18000,3600],[14,516,21600,4300],[15,528,25900,5100],[16,540,31100,6200],[17,552,37300,7400],[18,564,44800,8900],[19,576,53800,10700],[20,588,80700,16100],[21,600,88800,17700],[22,616,97600,19500],[23,632,107400,21400],[24,648,118200,23600],[25,664,130000,26000],[26,680,143000,28600],[27,696,157300,31400],[28,712,173000,34600],[29,728,190300,38000],[30,744,247400,49400],[31,760,272200,54400],[32,800,299400,59900],[33,840,329300,65800],[34,884,362300,72400],[35,928,398500,79700],[36,976,438300,87600],[37,1024,482200,96400],[38,1076,'',''],[39,1128,'',''],[40,1184,700100,140020],[41,1244,756100,151220],[42,1292,816600,163320],[43,1344,882020,176404],[44,1396,952580,190516],[45,1452,1028790,205758],[46,1512,1111090,222218],[47,1572,1199980,239996],[48,1636,1295980,259196],[49,1700,1399655,279931],[50,1768,1679585,335917],[51,1840,1746770,349354],[52,1912,1816640,363328],[53,1988,1889305,377861],[54,2068,1964880,392976],[55,2152,2043144,408629],[56,2240,2125114,425023],[57,2328,2211550,442310],[58,2420,2298294,459659],[59,2516,2390747,478149],[60,2616,2868430,573686],[61,2708,2982480,596496],[62,2804,3102225,620445],[63,2904,3228400,645680],[64,3004,3355880,671176],[65,3108,3492150,698430],[66,3216,3628300,725660],[67,3328,3774830,754966],[68,3444,3923410,784682],[69,3564,4082730,816546],[70,3688,4695080,939016],[71,3816,4881060,976212],[72,3948,5078895,1015779],[73,4088,5277730,1055546],[74,4232,5492250,1098450],[75,4380,5711330,1142266],[76,4532,5938580,1187716],[77,4692,6172030,1234406],[78,4856,6429480,1285896],[79,5024,6683130,1336626],[80,5200,7684390,1536878],[81,5384,7980830,1596166],[82,5572,8310880,1662176],[83,5768,8637015,1727403],[84,5968,8973230,1794646],[85,6176,9339900,1867980],[86,6392,9720130,1944026],[87,6616,10120030,2024006],[88,6848,10503680,2100736],[89,7088,10933380,2186676],[90,7336,12589280,2517856],[91,7592,13083445,2616689],[92,7856,13598780,2719756],[93,8132,14163080,2832616],[94,8416,14724200,2944840],[95,8712,15309780,3061956],[96,9016,15903580,3180716],[97,9332,16565780,3313156],[98,9660,17214830,3442966],[99,10000,17910900,3582180],[100,10352,23277380,4655476],[101,10716,24137100,4827420],[102,11092,25020300,5004060],[103,11480,25946250,5189250],[104,11880,26909650,5381930],[105,12296,27902930,5580586],[106,12728,28946030,5789206],[107,13172,30016150,6003230],[108,13632,31136000,6227200],[109,14108,32263430,6452686],[110,14600,36802280,7360456],[111,15112,38145830,7629166],[112,15640,39586500,7917300],[113,16188,41027180,8205436],[114,16756,42549080,8509816],[115,17344,44131230,8826246],[116,17952,45765750,9153150],[117,18580,47443030,9488606],[118,19232,49216200,9843240],[119,19904,51032130,10206426],[120,20600,58162900,11632580]],
+  dataV:9};
 const G={mobs:3,boss:1};
 const KEY='idleStageCalc4',clone=o=>JSON.parse(JSON.stringify(o));
 const N=v=>{const x=Number(v);return Number.isFinite(x)?x:0};
@@ -626,9 +627,11 @@ function norm(v,keepStages){
   if(keepStages&&N(v.dataV)<6)for(const r of s.stages)if(N(r[0])===42&&N(r[1])===1268)r[1]=1292;
   /* 第 43 關喵幣：2026-12-14 主號掛 5 分鐘 62.1K（每隻 336＝第 42 關 323×1.04）。第 44 關掛 1 分鐘 12.9K（37 隻×349）也吻合。第 45～54 關照 ×1.04 推算，選關視窗第 58 關首次通關 24.2K（＝每關 2,420×10）對得上。dataV 6 以前空白的補上，自己填過的保留 */
   if(keepStages&&N(v.dataV)<7)for(const r of s.stages)if(N(r[0])>=43&&N(r[0])<=54&&!(N(r[1])>0))r[1]=DEF.stages.find(d=>d[0]===N(r[0]))[1];
-  /* 第 55～120 關：2026-12-15 由 外部模擬器反推（首領最多打擊數＋平均打擊數夾出王血，喵幣＝每隻×4）。dataV 7 以前沒有的補上 */
+  /* 第 55～120 關：2026-12-15 由 外部模擬器反推（首領最多打擊數＋平均打擊數夾出王血，喵幣＝每隻×4）。dataV 7 以前沒有的補上。其中 14 關血量偏低，dataV 9 已修正（見下） */
   if(keepStages&&N(v.dataV)<8){const have=new Set(s.stages.map(r=>N(r[0])));for(const r of DEF.stages)if(!have.has(r[0])&&r[0]>54)s.stages.push(clone(r));s.stages.sort((a,b)=>N(a[0])-N(b[0]))}
-  s.dataV=8;return s;
+  /* 2026-12-15 外部模擬器實測：第 55～120 關裡 14 關的血量偏低（以為爆擊一下打得死小怪、實際要 2 下，每分鐘擊殺差 8 隻）。dataV 8 以前的存檔，王血、小怪血都還是舊預設值的才換成新值，自己改過的保留 */
+  if(keepStages&&N(v.dataV)<9){const FX={55:[2043144,408629,2039180,407836],56:[2125114,425023,2123880,424776],58:[2298294,459659,2295680,459136],59:[2390747,478149,2389730,477946],62:[3102225,620445,3099030,619806],68:[3923410,784682,3926980,785396],71:[4881060,976212,4884780,976956],72:[5078895,1015779,5075700,1015140],74:[5492250,1098450,5494530,1098906],80:[7684390,1536878,7665080,1533016],83:[8637015,1727403,8626950,1725390],85:[9339900,1867980,9368700,1873740],91:[13083445,2616689,13072580,2614516],104:[26909650,5381930,26941050,5388210]};for(const r of s.stages){const f=FX[N(r[0])];if(f&&N(r[2])===f[2]&&N(r[3])===f[3]){r[2]=f[0];r[3]=f[1]}}}
+  s.dataV=9;return s;
 }
 let S=clone(DEF);
 /* 手機：有存檔就把輸入縮成一行摘要（第一次開的人要先填） */
@@ -765,6 +768,8 @@ function parseGold(v,d=1){const m=String(v).normalize('NFKC').trim().toUpperCase
 /* 遊戲顯示喵幣是無條件捨去到小數一位（1.77M 顯示 1.7M） */
 const pct=d=>d<0.05?'不到 0.1%':d.toFixed(1)+'%';
 const gameFmt=v=>v>=1e6?(Math.floor(v/1e5)/10).toFixed(1)+'M':v>=1e3?(Math.floor(v/100)/10).toFixed(1)+'K':String(Math.floor(v));
+/* 「下一筆錢」要存的金額：無條件進位到同樣位數（捨去的話照字面存到還是不夠） */
+const gameCeil=v=>{const M=x=>(Math.ceil(x/1e5-1e-9)/10).toFixed(1)+'M';if(v>=1e6)return M(v);if(v>=1e3){const c=Math.ceil(v/100-1e-9);return c>=1e4?M(1e6):(c/10).toFixed(1)+'K'}const c=Math.ceil(v-1e-9);return c>=1e3?'1.0K':String(c)};
 
 /* 只在內容有變時才改 DOM：減少閃爍、螢幕閱讀器不會每次輸入都重唸 */
 const last=new Map();
@@ -1196,7 +1201,7 @@ function costTo(k,a,b){let c=0;for(let L=a;L<b&&L<a+20000;L++)c+=UPC[k](L);retur
 function manLv(){const L0=lvOf(),t={};MK.forEach((k,i)=>{const v=S.pLv[i];t[k]=Math.min(LVMAX[k]??1e9,Math.max(L0[k],v===''?L0[k]:N(v)))});return t}
 const manCost=t=>{const L0=lvOf();return MK.reduce((a,k)=>a+costTo(k,L0[k],t[k]),0)};
 /* 手上喵幣不打單位就當 M（遊戲裡動輒幾 M，手機也不用切鍵盤） */
-const pGoldOf=()=>parseGold(S.pGold,1e6),gqFmt=v=>v>=1e6?+(v/1e6).toFixed(3)+'M':v>=1e3?+(v/1e3).toFixed(2)+'K':String(Math.round(v));
+const pGoldOf=()=>parseGold(S.pGold,1e6);
 const budgetV=()=>{const g=pGoldOf();return g&&g.v>0?g.v:0};
 const setLv=t=>{const L0=lvOf();S.pLv=MK.map(k=>t[k]>L0[k]?t[k]:'')};
 let aMsgT=0;function aMsg(t,ok){const el=$('aMsg');clearTimeout(aMsgT);if(!t){el.hidden=true;return}el.textContent=t;el.classList.toggle('okm',!!ok);el.hidden=false;aMsgT=setTimeout(()=>el.hidden=true,6000)}
@@ -1340,8 +1345,8 @@ function renderBuy(){
   const tail=`<p class="bs">${n}</p><p class="bs">${go}</p>`;
   if(ok)return setH(box,T+`<p class="bm">現在就點（花 ${gameFmt(p.cost)}）</p>`+tail);
   const w=buyWait(p.cost-g,r0);
-  setH(box,T+`<p class="bm">存到 ${gameFmt(p.cost)} 再點（還差 ${gameFmt(p.cost-g)}${w?`，掛機${w}`:''}）</p>`+tail)}
-function all(){{const g=String(S.pGold).trim()?pGoldOf():null,t=g?'＝ '+gqFmt(g.v):'';document.querySelectorAll('.gq').forEach(e=>setT(e,t))}{const L=lvOf(),SN={atk:'攻',hp:'生',cr:'爆擊',cd:'爆傷'};setT($('inSum'),MK.map(k=>`${SN[k]} ${L[k]}`).join('・')+'　✎ 改')}
+  setH(box,T+`<p class="bm">存到 ${gameCeil(p.cost)} 再點（還差 ${gameCeil(p.cost-g)}${w?`，掛機${w}`:''}）</p>`+tail)}
+function all(){{const u=/[KkMm萬]\s*$/.test(String(S.pGold).trim());for(const id of['pGold','wkG','tkG']){const w=$(id).parentElement;w.querySelector('i').hidden=u;w.classList.toggle('nu',u)}}{const L=lvOf(),SN={atk:'攻',hp:'生',cr:'爆擊',cd:'爆傷'};setT($('inSum'),MK.map(k=>`${SN[k]} ${L[k]}`).join('・')+'　✎ 改')}
 renderSettings();renderResults();renderBuy();schedulePush();syncTk();scheduleTk();scheduleWk();if(!ioDirty&&document.activeElement!==$('io'))$('io').value=JSON.stringify(S);save()}
 
 for(const k of INPUTS){const el=$(k);
