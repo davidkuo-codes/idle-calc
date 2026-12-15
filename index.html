@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>掛機關卡效益計算</title>
+<meta name="claude:search" content="放置遊戲掛機關卡效益計算器。照遊戲升級面板填入攻擊力、生命值、爆擊率、爆擊傷害，並填入大砲與戰車裝備的加成，就會算出各關每小時喵幣和最划算的關卡。關卡喵幣與血量都能修改，可用商店喵幣或放置獎勵驗證算得準不準，也能複製設定分享。深色遊戲面板配喵幣黃與綠色升級色。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE 給玩家自己填的計算器，像遊戲內的升級面板
+   IDEA 照抄遊戲「角色」頁的升級卡：深紫卡片、白色現值；結果像喵幣帳本
+   COLOUR 米色底（夜間深紫），卡片 #3a3340，綠 #3be69b，金 #f2b41b，紅 #ff6b5e
+   TYPE Fredoka（數字）+ Noto Sans TC
+   LAYOUT 標題；左屬性卡、右結果；下方關卡資料；驗證收益｜分享；怎麼算的
+   第二版「能力怎麼點」：.gc 第 4 欄（.gc-up）留給升級資訊，窄螢幕換到下一行 */
+:root{color-scheme:light;
+  --bg:#efe5d9;--card:#fbf6ef;--ink:#2a2230;--mute:#655969;--line:#dccfbf;--track:#e8dccd;
+  --tint:#f9ecd0;--tint2:#f6e3b8;--win:#13804f;--lose:#b9362e;--bar:#cbbcae;--barwin:#7cc9a2;--shadow:rgba(60,40,20,.10);
+  --game:#3a3340;--game2:#2b2531;--gameln:#221d27;--gold:#f2b41b;--up:#3be69b}
+:root[data-theme=dark]{color-scheme:dark;
+  --bg:#17141d;--card:#221e2a;--ink:#f1e9df;--mute:#b3a8b4;--line:#3a3343;--track:#2e2837;
+  --tint:#3a3027;--tint2:#4a3a22;--win:#3fd394;--lose:#ff7d72;--bar:#4a4152;--barwin:#2f8f66;--shadow:rgba(0,0,0,.35)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
+  --bg:#17141d;--card:#221e2a;--ink:#f1e9df;--mute:#b3a8b4;--line:#3a3343;--track:#2e2837;
+  --tint:#3a3027;--tint2:#4a3a22;--win:#3fd394;--lose:#ff7d72;--bar:#4a4152;--barwin:#2f8f66;--shadow:rgba(0,0,0,.35)}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;
+  background-image:radial-gradient(circle at 1px 1px,var(--line) 1px,transparent 1.5px);background-size:22px 22px}
+.band{padding:clamp(16px,2.6vw,30px) max(4vw,14px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(26px,3.6vw,38px);line-height:1.15;margin:0;font-weight:900;display:flex;align-items:center;gap:10px}
+h1 svg{width:1.05em;height:1.05em;flex:none}
+h2{font-size:20px;line-height:1.3;margin:0 0 4px;font-weight:900}
+.sub{color:var(--mute);margin:0 0 12px;font-size:14.5px}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(14px,2vw,20px);box-shadow:0 2px 0 var(--line),0 10px 24px -14px var(--shadow)}
+.num,.k b{font-family:Fredoka,"Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+.wrapnum{overflow-wrap:anywhere}
+button{font:600 15px Fredoka,"Noto Sans TC",sans-serif;min-height:44px;padding:6px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 2px 0 var(--line);touch-action:manipulation}
+button:hover{border-color:var(--mute)}
+button:active{transform:translateY(1px);box-shadow:0 1px 0 var(--line)}
+button.go{background:var(--up);border-color:#25b878;color:#0f2a1d;box-shadow:0 2px 0 #1f9a64}
+input,select,textarea{font:500 16px Fredoka,"Noto Sans TC",sans-serif;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%;min-height:44px}
+textarea{min-height:120px;font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:0}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+/* 屬性：遊戲面板 */
+.main{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:22px;align-items:start}
+.gp{background:linear-gradient(180deg,#332c3a,var(--game2));border:2px solid var(--gameln);border-radius:20px;padding:12px;display:grid;gap:8px;box-shadow:0 4px 0 var(--gameln),0 16px 30px -18px rgba(0,0,0,.6);color:#fff}
+.gc{background:var(--game);border:2px solid var(--gameln);border-radius:14px;padding:8px 10px;display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,9.5em);gap:4px 12px;align-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.ic{width:44px;height:44px;border-radius:11px;background:var(--game2);display:grid;place-items:center;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+.ic svg{width:34px;height:34px}
+.gl{font-size:17px;font-weight:900;color:#e4dde6;line-height:1.25}
+.gl small{display:block;font-size:12px;font-weight:500;color:#b9b0bd}
+.fx{position:relative;display:block}
+.fx i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:600 15px Fredoka,sans-serif;color:#b9b0bd;font-style:normal;pointer-events:none}
+.fx.pre i{left:10px;right:auto;font-size:18px;color:#d9d2dc}
+.fx.u input{padding-right:28px}
+.fx.pre input{padding-left:26px;padding-right:10px}
+.fx.lv i{font-size:13px}
+.fx.lv input{padding-left:30px}
+.gl small b{color:#ffd23d;font-weight:700}
+.gp input{background:#221d27;border-color:#544b5d;color:#fff;font:600 18px Fredoka,"Noto Sans TC",sans-serif;text-align:right;padding:7px 10px}
+.gp input:focus{border-color:var(--gold)}
+.gt{margin:2px 4px 0;font-size:15px;font-weight:900;color:#e4dde6;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.gt small{font-size:12.5px;font-weight:500;color:#b9b0bd}
+.gt:not(:first-child){margin-top:8px}
+.gc.eq{grid-template-columns:44px minmax(0,1fr)}
+.warn{grid-column:2/-1;margin:2px 0 0;font-size:13px;font-weight:700;line-height:1.45;color:#ffd257;background:rgba(242,180,27,.14);border:1px solid rgba(242,180,27,.45);border-radius:8px;padding:3px 8px}
+.warn::before{content:"⚠ "}
+.warn[hidden]{display:none}
+.gp input[aria-invalid=true]{border-color:#ffd257;box-shadow:0 0 0 2px rgba(242,180,27,.35)}
+.gc.eq .ic{grid-row:span 3}
+.eqp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.eqp label{font-size:12px;color:#b9b0bd;display:grid;gap:2px}
+.eqp input{font-size:16px}
+.tot{background:#221d27;border-radius:14px;padding:10px 12px;font-size:13.5px;line-height:1.55;color:#cfc6d2;display:grid;gap:6px}
+.tot .tl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.tot .tl span{color:#e4dde6;font-weight:700;font-size:14px}
+.tot b{color:var(--gold);font:700 20px Fredoka,sans-serif;overflow-wrap:anywhere}
+.tot .tf{color:#a59cab;font-size:12.5px;font-family:Fredoka,"Noto Sans TC",sans-serif;overflow-wrap:anywhere}
+.tot{border:2px solid #4a3d1c;margin-top:4px}
+.gt2{margin:0;font-size:12.5px;font-weight:700;color:var(--gold);letter-spacing:.06em}
+.crit{border-top:1px dashed #4a4252;padding-top:8px}
+#critHit{color:#fff;font:600 15px Fredoka,"Noto Sans TC",sans-serif;overflow-wrap:anywhere}
+#critHit b{color:var(--up);font:700 22px Fredoka,sans-serif;margin:0 2px}
+
+/* 結果 */
+#headline{font-size:clamp(22px,3vw,30px);line-height:1.25;margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+#headline b{background:var(--gold);color:#2a2230;border-radius:12px;padding:0 12px;box-shadow:0 3px 0 #c98f05;font-family:Fredoka,"Noto Sans TC",sans-serif;font-weight:700}
+#baseNote{margin:6px 0 0}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 12px}
+.kp>div{background:var(--tint);border-radius:14px;padding:9px 12px}
+.kp>div.main-k{background:var(--tint2);box-shadow:inset 0 0 0 2px var(--gold)}
+.kp span{display:block;font-size:12.5px;color:var(--mute);line-height:1.3}
+.kp strong{display:block;font:700 clamp(20px,2.4vw,27px)/1.2 Fredoka,"Noto Sans TC",sans-serif;overflow-wrap:anywhere;margin-top:2px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mute);margin:0 0 6px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:3px}
+.lg-best{background:var(--gold)}.lg-win{background:var(--barwin)}.lg-base{width:2px!important;height:14px!important;background:var(--ink);border-radius:0!important}
+.row{display:grid;grid-template-columns:3.2em minmax(0,1fr) 4.8em 4.4em;gap:10px;align-items:center;padding:5px 4px;border-radius:10px}
+.row+.row{border-top:1px solid var(--line)}
+.row.best{background:var(--tint);border-top-color:transparent}
+.row.best+.row{border-top-color:transparent}
+.st{font:700 18px Fredoka,sans-serif;line-height:1.05}
+.st small{display:block;font:500 11.5px "Noto Sans TC",sans-serif;color:var(--mute);margin-top:2px}
+.trk{position:relative;height:18px;background:var(--track);border-radius:9px}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:var(--bar);transition:width .35s ease}
+.row.best .fill{background:linear-gradient(180deg,#ffd257,var(--gold));box-shadow:0 0 0 1px #d99a07 inset}
+.row.win .fill{background:var(--barwin)}
+.base{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink);border-radius:1px}
+.val{text-align:right;font:600 16px Fredoka,sans-serif;white-space:nowrap}
+.vs{text-align:right;font:600 13.5px Fredoka,sans-serif;white-space:nowrap;color:var(--mute)}
+.p{color:var(--win)!important}.n{color:var(--lose)!important}
+.more{display:block;width:100%;margin-top:8px;box-shadow:none;background:transparent;border-style:dashed;color:var(--mute)}
+.more[hidden]{display:none}
+.folds{display:grid;gap:22px}
+.fold>summary,.fold-end>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;gap:0 12px;min-height:44px;padding-right:34px;position:relative}
+.fold>summary::-webkit-details-marker,.fold-end>summary::-webkit-details-marker{display:none}
+.fold>summary h2,.fold-end>summary h2{margin:0}
+.fold>summary .hint{margin:0}
+.fold>summary::after,.fold-end>summary::after{content:"";position:absolute;right:6px;top:calc(50% - 9px);width:10px;height:10px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg);transition:transform .2s;opacity:.6}
+.fold[open]>summary::after,.fold-end[open]>summary::after{transform:rotate(225deg);top:calc(50% - 3px)}
+.fold[open]>summary{margin-bottom:8px}
+.fold:not([open]){padding-top:10px;padding-bottom:10px}
+.fold-end>summary h2{color:var(--gold)}
+
+/* 關卡資料 */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;margin-top:4px}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+th{font-size:13px;color:var(--mute);font-weight:700;background:var(--tint);line-height:1.3;vertical-align:bottom}
+th small{display:block;font-weight:500;font-size:11.5px}
+td:first-child,th:first-child{text-align:left;position:sticky;left:0;z-index:1;background:var(--card);box-shadow:1px 0 0 var(--line)}
+th:first-child{background:var(--tint)}
+td{font-family:Fredoka,"Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+td input{width:6.8em;padding:6px 8px;text-align:right;min-height:40px}
+td input.s{width:4.2em}
+td em{font-style:normal;font-size:11.5px;color:var(--mute);margin-left:3px;display:inline-block;min-width:1.2em;text-align:left}
+th.calc,td.calc{background:color-mix(in srgb,var(--tint) 40%,transparent)}
+tr.hl td{background:var(--tint2)}
+td.gold{color:var(--win);font-weight:600}
+.sr-th{position:relative}.sr{position:absolute;inset:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.del{min-height:40px;padding:4px 12px;color:var(--lose);box-shadow:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:12px;align-items:center}
+.bar .grow{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-left:auto}
+.bar .grow input{width:5.5em}
+
+/* 驗證、分享 */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;align-items:start}
+.vf{display:grid;gap:10px}
+.vf.v2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.vf label,.f label{display:grid;gap:3px;font-size:13px;color:var(--mute)}
+.vo{margin-top:12px;background:var(--tint);border-radius:14px;padding:12px 14px;line-height:1.65;overflow-wrap:anywhere}
+.vo strong{font:700 clamp(20px,2.6vw,26px)/1.25 Fredoka,"Noto Sans TC",sans-serif}
+.vo .ok{color:var(--win);font-weight:700}.vo .bad{color:var(--lose);font-weight:700}
+.ph{margin:18px 0 6px;font-size:17px}
+.vo ul.pl{margin:6px 0;padding-left:1.3em}
+.vf.v4{grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr))}
+.ag{margin:8px 0;font-size:15px}.ag b{font:700 20px Fredoka,"Noto Sans TC",sans-serif}
+#alloc{display:grid;gap:8px}
+.ar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;background:var(--tint);border-radius:12px;padding:8px 10px}
+.ar .an b{font-size:15px}.ar .an small{display:block;font-size:12px;color:var(--mute)}
+.ar .st{display:flex;align-items:center;gap:4px}
+.ar .st button{min-width:44px;padding:4px 6px}
+.ar .st input{width:4.6em;text-align:center;font-weight:700}
+.ar.up{box-shadow:inset 3px 0 0 var(--up)}
+.ratio{display:flex;flex-wrap:wrap;align-items:end;gap:6px;margin-top:12px}
+.ratio .rl{flex-basis:100%;font-size:13px;color:var(--mute)}
+.ratio label{display:grid;gap:2px;font-size:12px;color:var(--mute)}
+.ratio input{width:3.6em;text-align:center}
+.ratio b{padding-bottom:12px;color:var(--mute)}
+@media (max-width:520px){.ar{grid-template-columns:1fr}.ar .st{justify-content:flex-end}}
+.vo table.cmp{border-collapse:collapse;margin:6px 0;min-width:0}
+.vo table.cmp th,.vo table.cmp td{padding:3px 12px 3px 0;text-align:left;white-space:nowrap;vertical-align:bottom}
+.vo table.cmp small{display:block;font-size:11px;color:var(--mute);font-weight:500}
+.vf label.chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);min-height:44px;align-self:end}
+.chk input{width:22px;height:22px;min-height:0;margin:0}
+#gTbl tr.gb th,#gTbl tr.gb td{background:var(--tint2)}#gTbl tr.gx{opacity:.65}#gTbl tbody th{white-space:normal}#gTbl .tag{margin-left:0}#gTbl,#bTbl{width:100%}#bTbl th{white-space:normal}#bTbl td{white-space:nowrap}#gTbl th,#gTbl td{padding:5px 4px 5px 8px;vertical-align:middle}#gTbl tr>*:last-child{white-space:nowrap}#gOut strong{font-size:inherit}
+#pushTbl td.ok{color:var(--win);font-weight:600}
+.kp.k2{grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0 6px}
+.no{color:var(--mute)}
+#simCv{display:block;width:100%;max-width:720px;margin-inline:auto;height:260px;border-radius:12px;margin-top:8px;background:#7cc4ee}
+.simst{margin:8px 0 4px;font-weight:600;line-height:1.5}
+.simlog{max-height:260px;overflow-y:auto;position:relative}
+#simLog th,#simLog td{text-align:left;padding:4px 8px;font-size:13.5px;white-space:normal}
+#simLog thead th{position:sticky;top:0;z-index:2}
+#simLog td:first-child{white-space:nowrap}
+#simLog tbody tr{cursor:pointer}
+#simLog tbody tr:not(.done) td{opacity:.45}
+#simLog tbody tr.cur td{background:var(--tint2)}
+#simLog .crit{color:var(--lose)}
+.pc2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:2px 0 12px}
+.pc2.one{grid-template-columns:minmax(0,1fr)}
+.gc.eq .eqp{grid-column:2/-1}
+.gc.eq .eqs{grid-column:2/-1;min-height:40px;background:#231d29;color:#f1e9df;border-color:#4a4152}
+.tks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px;margin-top:10px}
+.tks fieldset{border:1px solid var(--line);border-radius:12px;padding:6px 12px 12px;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0}
+.tks legend{font-weight:700;padding:0 4px}
+.tks label,.tinv label{display:grid;gap:3px;font-size:12.5px;color:var(--mute)}
+.tinv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;margin:4px 0 12px}
+.tinv input{min-height:40px;padding:6px 8px}
+#tkOut{margin-top:12px}#tkOut .pc2{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+#tkOut .pcard ul{margin:4px 0;padding-left:1.2em}
+.tkt>span{display:block;font-size:13px;color:var(--mute)}.tkt>div{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
+.tkt label{position:relative;display:block}.tkt input{width:100%;padding-right:40px}.tkt i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;font-size:13px;color:var(--mute);pointer-events:none}
+#tkProg,#wkProg{margin:10px 0 0}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px;max-width:560px}
+.seg label{position:relative;cursor:pointer}.seg input{position:absolute;inset:0;opacity:0;min-height:0;height:100%;cursor:pointer}
+.seg span{display:block;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);min-height:44px}
+.seg small{display:block;font-size:12.5px;color:var(--mute);line-height:1.4}
+.seg input:checked+span{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:var(--tint2)}
+.seg input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+#wkOut{margin-top:12px}#wkOut .pcard{margin-bottom:10px}#wkOut .tkp{border-top:0;padding-top:0;margin-top:4px}
+.vo #wkTbl th,.vo #wkTbl td{text-align:right;padding-right:14px;vertical-align:middle}.vo #wkTbl th:first-child,.vo #wkTbl td:first-child{text-align:left}
+#wkTbl td.up{color:var(--win);font-weight:700}#wkTbl td small{font-weight:500}
+@media(max-width:480px){.vo #wkTbl th,.vo #wkTbl td{padding-right:7px;font-size:14px}.vo #wkTbl td:last-child{padding-right:0}}
+[hidden]{display:none!important}
+.tkp{max-width:460px}
+#tkFold>.adv>summary::after{content:" ▾";color:var(--mute)}#tkFold>.adv[open]>summary::after{content:" ▴"}
+.tkl{display:grid;gap:8px;margin:8px 0}
+.tko{display:block}.tko>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none}
+.tko>summary::-webkit-details-marker{display:none}.tko>summary::after{content:"▾";color:var(--mute)}.tko[open]>summary::after{content:"▴"}
+.tko>summary b{flex:1}.tko>summary span{text-align:right;font-weight:700}.tko>summary small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.tkp{margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}
+.tkp .pt2,.tkp .hint{margin:0}
+.tkp dl{margin:4px 0;display:grid;gap:2px}
+.tkp dl>div{display:flex;justify-content:space-between;gap:10px;color:var(--mute)}
+.tkp dl>div.up{color:inherit}
+.tkp dt,.tkp dd{margin:0}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column}
+.pcard.rec{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.pcard .pt{margin:0;font-weight:700}
+.pcard .kp{margin:6px 0 4px}
+.pcard .pm{margin:0}
+.pcard .pi{margin:0 0 8px;flex:1}
+.pcard button{align-self:flex-start}
+.tag{display:inline-block;margin-left:8px;font-size:11.5px;font-weight:700;line-height:1.6;background:var(--gold);color:#3a2a00;border-radius:999px;padding:0 8px;vertical-align:1px}
+.pt2{margin:2px 0 0;font-weight:700}
+.vo #planTbl th,.vo #planTbl td{vertical-align:top;padding-right:16px}.pt2 small{font-weight:500;color:var(--mute);font-size:12px}
+.kp span em{font-style:normal;font-size:11px;margin-left:4px;opacity:.8}
+.kp strong small.dl{font-size:13px;color:var(--win);margin-left:6px;vertical-align:middle}
+small.rk{display:block;font-size:11px;color:var(--mute);font-weight:500;white-space:nowrap}
+i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 4px;margin-left:4px;vertical-align:middle;font-family:"Noto Sans TC",sans-serif}
+.vo td:first-child,.vo th:first-child{background:var(--tint)}
+#pushTbl,#manTbl{width:auto;min-width:min(100%,520px)}
+.vo table.cmp tbody th{vertical-align:middle;font-size:14px}
+.cw{margin:0 0 10px;font-size:13.5px;font-weight:700;line-height:1.5;color:var(--ink);background:var(--tint2);border:1px solid var(--gold);border-radius:10px;padding:6px 10px}
+#aBar{position:sticky;top:0;z-index:3;background:var(--card);padding:8px 0 6px;border-bottom:1px solid var(--line);margin-bottom:8px}
+#aBar .ag{margin:0}
+#aRes:empty{display:none}
+.ag .bad{color:var(--lose);font-weight:700}
+.amsg{margin:0 0 8px;font-size:14px;font-weight:700;line-height:1.45;color:var(--ink);background:var(--tint2);border:1px solid var(--gold);border-radius:10px;padding:6px 10px}
+.amsg::before{content:"⚠ "}
+.amsg.okm{background:color-mix(in srgb,var(--up) 18%,var(--card));border-color:var(--win)}
+.amsg.okm::before{content:"✓ "}
+#alloc{max-width:760px}
+.busy{opacity:.55;transition:opacity .1s}
+.vo .adv{margin-top:10px}
+.vf.cp3{grid-template-columns:1fr 1fr 1fr}
+#cmpOut table.cmp{width:100%}#cmpOut table.cmp tr.sum th,#cmpOut table.cmp tr.sum td{border-top:1px solid var(--line);font-weight:700}
+.adv{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
+.adv summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:6px}
+.ioMsg{font-size:13px;color:var(--win);font-weight:600}
+
+/* 怎麼算的 */
+.end{background:#24304d;color:#d6dcea;margin-top:10px;padding-top:12px;padding-bottom:16px}
+.end h2{color:var(--gold)}
+.end ul{margin:8px 0 0;padding-left:1.2em;max-width:84ch;font-size:15px}
+.end li{margin-bottom:6px}
+.end b{color:#fff}
+
+@media(max-width:900px){
+  .main{grid-template-columns:minmax(0,1fr);gap:14px}
+  .two{grid-template-columns:minmax(0,1fr)}
+  .folds{gap:14px}
+  /* 窄螢幕：結論（最佳關卡＋數字）在最上面，接著填屬性，再看各關長條 */
+  .res{display:contents}
+  .res-top,.res-bars{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 2px 0 var(--line)}
+  .res-top{order:-1}
+  .res-bars{order:1}
+}
+@media(max-width:620px){
+  .kp{grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0 0}
+  .res .kp>div.main-k{grid-column:1/-1}
+  .kp.k2{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .kp.k2>div{padding:8px 10px}
+  .kp.k2 strong{font-size:19px}
+  /* 關卡資料：手機改成一關一張卡 */
+  #stFold .scroll{border:0;overflow:visible}
+  #stT thead{display:none}
+  #stT,#stT tbody{display:block}
+  #stT tr{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--card)}
+  #stT tr.hl{background:var(--tint2);border-color:var(--gold)}
+  #stT td{display:block;padding:0;border:0;background:none;position:static;box-shadow:none;text-align:left;white-space:nowrap}
+  #stT td.in{flex:0 0 calc((100% - 72px)*.28);position:relative}#stT td.in:nth-child(1){flex-basis:46px}#stT td.in:nth-child(3){flex-basis:calc((100% - 72px)*.38)}#stT td.in:nth-child(4){flex-basis:calc((100% - 72px)*.34)}
+  #stT td.in input{width:100%;min-height:40px;padding-left:4px;padding-right:8px}
+  #stT td[data-l]::before{content:attr(data-l);display:block;font:500 11.5px "Noto Sans TC",sans-serif;color:var(--mute);line-height:1.5}
+  #stT td.in em{position:absolute;right:0;top:0;margin:0;min-width:0;line-height:1.5}
+  #stT td.calc{font-size:13px}
+  #stT td.calc::before{display:inline!important;margin-right:4px}
+  #stT td:last-child{margin-left:auto}
+  #stT .del{min-height:36px}
+}
+@media(max-width:480px){
+  .gc{grid-template-columns:40px minmax(0,1fr) minmax(0,8.4em);gap:4px 10px;padding:7px 9px}
+  .gc.eq{grid-template-columns:40px minmax(0,1fr)}
+  .ic{width:40px;height:40px}.ic svg{width:30px;height:30px}
+  .gl{font-size:16px}
+  .row{grid-template-columns:3.4em minmax(0,1fr) 4.3em 3.8em;gap:7px;padding:5px 2px}
+  .st small{white-space:nowrap;font-size:11px}
+  .val{font-size:15px}
+  .bar .grow{margin-left:0}
+  #headline{font-size:24px}
+  #pushTbl th,#pushTbl td,#manTbl th,#manTbl td{padding:6px 7px}
+  .pc2{grid-template-columns:minmax(0,1fr)}
+  .vo #planTbl th,.vo #planTbl td{padding-right:10px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band" style="padding-bottom:4px"><div class="wrap">
+  <h1><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#f2b41b" stroke="#c98f05" stroke-width="3"/><circle cx="24" cy="24" r="13.5" fill="none" stroke="#c98f05" stroke-width="2.5" opacity=".55"/><path d="M14 17a12 12 0 0 1 9-6" stroke="#fff3c4" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>掛機關卡效益計算</h1>
+  <p class="sub" style="margin:4px 0 0">填上你的等級，算出掛哪一關最賺。推關和配點在下面「推關與配點」。</p>
+</div></header>
+
+<section class="band" style="padding-top:10px"><div class="wrap main">
+  <div class="gp" role="group" aria-label="你的屬性">
+    <p class="gt">角色<small>看「角色」頁，不含裝備</small></p>
+    <div class="gc"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l5 11 11-6-4 12 10 4-10 4 4 12-11-6-5 11-5-11-11 6 4-12-10-4 10-4-4-12 11 6z" fill="#ff8a1f"/><path d="M24 14l3 7 7-3-3 6 6 2-6 2 3 6-7-3-3 7-3-7-7 3 3-6-6-2 6-2-3-6 7 3z" fill="#ffd23d"/></svg></span>
+      <label class="gl" for="atk">攻擊力<small>填等級＝<b id="v_atk"></b></small></label>
+      <span class="fx pre lv"><i>Lv</i><input type="number" id="atk" aria-describedby="w_atk" inputmode="numeric" min="0" enterkeyhint="next"></span>
+      <p class="warn" id="w_atk" role="status" hidden></p></div>
+    <div class="gc"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 42S6 30 6 17a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 13-18 25-18 25z" fill="#e8343b"/><path d="M14 14a5 5 0 0 1 6-2" stroke="#ff9a9a" stroke-width="3" fill="none" stroke-linecap="round"/></svg></span>
+      <label class="gl" for="hp">生命值<small>填等級＝<b id="v_hp"></b></small></label>
+      <span class="fx pre lv"><i>Lv</i><input type="number" id="hp" aria-describedby="w_hp" inputmode="numeric" min="0" enterkeyhint="next"></span>
+      <p class="warn" id="w_hp" role="status" hidden></p></div>
+    <div class="gc"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="15" fill="none" stroke="#9ee35a" stroke-width="4"/><circle cx="24" cy="24" r="6" fill="#9ee35a"/><path d="M24 3v10M24 35v10M3 24h10M35 24h10" stroke="#9ee35a" stroke-width="4" stroke-linecap="round"/></svg></span>
+      <label class="gl" for="cr">爆擊率<small>填等級＝<b id="v_cr"></b></small></label>
+      <span class="fx pre lv"><i>Lv</i><input type="number" id="cr" aria-describedby="w_cr" inputmode="numeric" min="0" max="450" enterkeyhint="next"></span>
+      <p class="warn" id="w_cr" role="status" hidden></p></div>
+    <div class="gc"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2l4 13 12-8-5 13 13 2-12 6 9 11-14-3-2 12-5-11-8 9 1-13-13-1 11-7-8-11 13 4z" fill="#e8343b"/><path d="M24 15l3 7 7-1-5 5 4 6-7-2-2 7-3-6-6 3 2-7-6-3 7-2-2-6 6 3z" fill="#ffb02e"/></svg></span>
+      <label class="gl" for="cd">爆擊傷害<small>填等級＝<b id="v_cd"></b></small></label>
+      <span class="fx pre lv"><i>Lv</i><input type="number" id="cd" aria-describedby="w_cd" inputmode="numeric" min="0" enterkeyhint="next"></span>
+      <p class="warn" id="w_cd" role="status" hidden></p></div>
+    <p class="gt">裝備<small>目前裝著的大砲和戰車</small></p>
+    <div class="gc eq" role="group" aria-labelledby="eqCannon"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="20" width="26" height="12" rx="3" transform="rotate(-25 19 26)" fill="#5a5260"/><rect x="26" y="8" width="12" height="20" rx="2" transform="rotate(-25 32 18)" fill="#9a93a0"/><circle cx="12" cy="36" r="5" fill="#2b2531" stroke="#9a93a0" stroke-width="3"/></svg></span>
+      <span class="gl" id="eqCannon">大砲</span>
+      <select class="eqs" id="eqSA" aria-label="選大砲"></select><div class="eqp"><label>攻擊力<span class="fx pre"><input type="number" id="eqA" aria-describedby="w_eqA" inputmode="decimal" min="0" enterkeyhint="next" aria-label="大砲 攻擊力 +"><i>+</i></span></label><label>攻擊力增加<span class="fx u"><input type="number" id="eqAp" inputmode="decimal" min="0" enterkeyhint="next" aria-label="大砲 攻擊力增加 %"><i>%</i></span></label></div>
+      <p class="warn" id="w_eqA" role="status" hidden></p></div>
+    <div class="gc eq" role="group" aria-labelledby="eqTank"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="10" width="32" height="20" rx="4" fill="#9a93a0"/><rect x="8" y="16" width="32" height="6" fill="#c46a3c"/><circle cx="15" cy="36" r="7" fill="#2b2531" stroke="#c46a3c" stroke-width="3"/><circle cx="33" cy="36" r="7" fill="#2b2531" stroke="#c46a3c" stroke-width="3"/></svg></span>
+      <span class="gl" id="eqTank">戰車</span>
+      <select class="eqs" id="eqSH" aria-label="選戰車"></select><div class="eqp"><label>生命值<span class="fx pre"><input type="number" id="eqH" aria-describedby="w_eqH" inputmode="decimal" min="0" enterkeyhint="next" aria-label="戰車 生命值 +"><i>+</i></span></label><label>生命值增加<span class="fx u"><input type="number" id="eqHp" inputmode="decimal" min="0" enterkeyhint="done" aria-label="戰車 生命值增加 %"><i>%</i></span></label></div>
+      <p class="warn" id="w_eqH" role="status" hidden></p></div>
+    <div class="tot">
+      <p class="gt2">自動算出，不用填</p>
+      <div id="tot"></div>
+      <div class="crit"><div id="critHit"></div>
+      <div class="tf">可以對照戰鬥中爆擊跳出來的數字</div></div>
+    </div>
+  </div>
+
+  <div class="panel res">
+    <div class="res-top">
+      <h2 id="headline">最划算的關卡</h2>
+      <p class="hint" id="baseNote"></p>
+      <div class="kp">
+        <div class="main-k"><span>每小時喵幣</span><strong id="kRate">—</strong></div>
+        <div><span>比基準關卡</span><strong id="kVs">—</strong></div>
+        <div><span>商店 3 小時會顯示</span><strong id="kIdle">—</strong></div>
+      </div>
+      <p class="hint" id="dropNote" style="margin:8px 0"></p>
+      <p class="hint" id="crWarn" role="status" hidden style="margin:0 0 8px"></p>
+    </div>
+    <div class="res-bars">
+      <p class="legend" aria-hidden="true"><span><i class="lg-best"></i>最佳</span><span><i class="lg-win"></i>贏過基準</span><span><i class="lg-base"></i>基準關卡</span><span>關卡下方是平均打幾下</span></p>
+      <div id="rows"></div>
+      <button class="more" id="more" aria-expanded="false" aria-controls="rows">顯示全部</button>
+      <details class="adv" id="cmpFold"><summary>連掉落的大砲一起比兩關</summary>
+        <div class="vf cp3"><label>關卡<select id="cmpA"></select></label><label>和這關比<select id="cmpB"></select></label><label>掛幾天<input type="number" id="cmpD" inputmode="decimal" min="0" step="1" value="7"></label></div>
+        <div class="vo" id="cmpOut" aria-live="polite"></div>
+      </details>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap folds">
+  <details class="panel fold" id="wkFold">
+    <summary><h2>養成規劃</h2><span class="hint">每天點什麼：先賺喵幣，最後再衝關</span></summary>
+    <p class="sub">先點會多賺喵幣的，最後才點推關要的。算到結算那天，每一級都用得到。</p>
+    <div class="seg" role="radiogroup" aria-label="目標"><label><input type="radio" name="wkM" value="w"><span><b>衝週排名</b><small>每週結算前衝一次</small></span></label><label><input type="radio" name="wkM" value="t"><span><b>衝總排名</b><small>一直拉收益，最後才衝</small></span></label></div>
+    <div class="vf v4"><div class="tkt" id="wkW"><span>離週結算還有</span><div><label><input type="number" id="wkDay" inputmode="numeric" min="0" max="7" step="1" placeholder="7" aria-label="離週結算還有幾天"><i>天</i></label><label><input type="number" id="wkHr" inputmode="numeric" min="0" max="23" step="1" placeholder="0" aria-label="離週結算還有幾小時"><i>小時</i></label></div></div>
+      <label id="wkT">離總排名結算還有幾天<input type="number" id="wkAll" inputmode="numeric" min="0" max="365" step="1" placeholder="不知道可不填"></label>
+      <label>手上的喵幣<input type="text" id="wkG" autocomplete="off" placeholder="例如 1.1M"></label>
+      <label>目前過到第幾關<input type="number" id="pMax" inputmode="numeric" min="1" max="150" step="1" placeholder="例如 45"></label></div>
+    <p class="hint" id="wkProg" role="status" hidden></p>
+    <div class="vo" id="wkOut" aria-live="polite"></div>
+  </details>
+  <details class="panel fold" id="tkFold">
+    <summary><h2>貓條怎麼用</h2><span class="hint">換喵幣、抽大砲還是抽戰車</span></summary>
+    <p class="sub">比較到週結算那天，貓條怎麼用推得最遠。這段時間掛機賺的喵幣會一起算進去。角色和裝備用上面填的。</p>
+    <div class="vf v4"><div class="tkt"><span>離週結算還有</span><div><label><input type="number" id="tkDay" inputmode="numeric" min="0" max="7" step="1" placeholder="0" aria-label="離週結算還有幾天"><i>天</i></label><label><input type="number" id="tkHr" inputmode="numeric" min="0" max="23" step="1" placeholder="0" aria-label="離週結算還有幾小時"><i>小時</i></label></div></div>
+      <label>手上的貓條<input type="number" id="tk" inputmode="numeric" min="0" step="50" placeholder="例如 5000"></label>
+      <label>每天大約拿到多少貓條<input type="number" id="tkD" inputmode="numeric" min="0" step="50" placeholder="例如 500"></label>
+      <label>手上的喵幣<input type="text" id="tkG" autocomplete="off" placeholder="例如 1.1M，可不填"></label></div>
+    <div class="tks" id="tkS"></div>
+    <details class="adv"><summary>手上的裝備數量（影響不大，可以不填）</summary>
+      <p class="hint" style="margin-top:0">照裝備頁每一格的數字填，例如 3/5 填 3。5 個會合成 1 個下一級。</p>
+      <div id="tkInv"></div>
+    </details>
+    <p class="hint" id="tkProg" role="status" hidden></p>
+    <div class="vo" id="tkOut" aria-live="polite"></div>
+  </details>
+  <details class="panel fold" id="pushFold">
+    <summary><h2>推關與配點</h2><span class="hint">每關通關率、推薦點法、升級費用</span></summary>
+    <p class="sub">照你的屬性算每關的通關率。「能推到」是單場通關率 0.5% 以上的最高關，平均 200 場內會過一次。</p>
+    <div class="kp k2" id="pushSum" aria-live="polite"></div>
+    <div class="scroll" role="region" aria-label="各關通關率" tabindex="0" style="margin-top:8px"><table id="pushTbl">
+      <thead><tr><th>關卡</th><th>王血量</th><th>通關率</th><th>平均打幾場<small>要多久</small></th><th>到王至少剩<small>後面全爆才過</small></th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="hint" style="margin:6px 0 0">綠字是推得到的關。開局不好就重來比較省時，重來的不算一場。每關看到第幾下該重來，已經挑好最快的；想自己比較，看下面的「卡關怎麼刷」。</p>
+    <h3 class="ph">卡關怎麼刷</h3>
+    <p class="sub">前幾下有爆擊才繼續打，沒爆就馬上重來，可以省很多時間。看到第幾下最划算，跟你重來的速度有關。</p>
+    <div class="vf v4">
+      <label>卡在第幾關<select id="gN"></select></label>
+      <label>重來一次要幾秒<input type="number" id="pRe" inputmode="decimal" min="0" max="60" step="0.5"></label>
+      <label>最多看到第幾下<select id="pGate"><option value="0">都不重來</option><option value="1">第 1 下</option><option value="2">第 2 下</option><option value="3">第 3 下</option><option value="4">第 4 下</option><option value="5">第 5 下</option><option value="6">第 6 下</option></select></label>
+    </div>
+    <div class="vo" id="gOut" aria-live="polite"></div>
+    <p class="hint" style="margin:6px 0 0">「重來一次要幾秒」是從按下重來，到下一場開出第一槍的時間，拿碼表量一次最準。「最多看到第幾下」填你來得及重來的範圍。</p>
+    <details class="adv" id="simFold"><summary>看模擬戰鬥（動畫）</summary>
+      <p class="hint" style="margin-top:0">和上面的通關率是同一套規則，可以拿來跟遊戲錄影對照。時間從第一槍算起（第一槍＝0 秒）。</p>
+      <div class="vf v4">
+        <label>關卡<select id="simN"></select></label>
+        <label>點法<select id="simPl"><option value="now">現在</option></select></label>
+        <label>速度<select id="simSp"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option><option value="16">16×</option></select></label>
+      </div>
+      <div class="bar"><button class="go" type="button" id="simOne">打一場</button><button type="button" id="simRun">刷到過為止</button><button type="button" id="simSkip">直接看結果</button><button type="button" id="simPause" disabled>暫停</button></div>
+      <canvas id="simCv" role="img" aria-label="模擬戰鬥動畫"></canvas>
+      <p class="simst" id="simSt" aria-live="polite">選好關卡，按「打一場」看一場；「刷到過為止」會照上面挑好的重來打法一直刷，算開打幾次、花多久。</p>
+      <div class="scroll simlog" role="region" aria-label="逐槍紀錄" tabindex="0"><table id="simLog"><thead><tr><th>秒</th><th>誰打誰</th><th>剩下</th></tr></thead><tbody></tbody></table></div>
+    </details>
+    <h3 class="ph">推薦點法</h3>
+    <div class="vf v4">
+      <label>能花的喵幣<input type="text" id="pGold" autocomplete="off" placeholder="例如 45M"></label>
+    </div>
+    <div class="vo" id="planOut" aria-live="polite"></div>
+    <h3 class="ph">想推到第幾關？</h3>
+    <div class="vf v4"><label>目標關卡<input type="number" id="pTarget" inputmode="numeric" min="1" placeholder="例如 50"></label></div>
+    <div class="vo" id="tgtOut" aria-live="polite"></div>
+    <h3 class="ph">升級試算<small class="hint">　升到某一級要花多少</small></h3>
+    <p class="sub">直接輸入等級就會算出費用，不受預算限制。用 ±1、±10 加點時，超過預算會停下來。</p>
+    <div id="aBar"><div class="ag" id="aMoney" aria-live="polite"></div><div class="hint" id="aRes"></div></div>
+    <p class="amsg" id="aMsg" role="status" hidden></p>
+    <div id="alloc"></div>
+    <div class="bar"><button type="button" id="aRec">套用推薦</button><button type="button" id="aReset">全部重設</button></div>
+    <details class="adv"><summary>照比例點完</summary>
+    <div class="ratio">
+      <span class="rl">剩下的錢照比例點完。比例是等級數，例如 4:4:0:1 就是攻擊、生命各點 4 級，爆傷點 1 級。</span>
+      <label>攻擊<input type="number" id="rA" inputmode="numeric" min="0"></label><b>:</b>
+      <label>生命<input type="number" id="rH" inputmode="numeric" min="0"></label><b>:</b>
+      <label>爆擊率<input type="number" id="rC" inputmode="numeric" min="0"></label><b>:</b>
+      <label>爆傷<input type="number" id="rD" inputmode="numeric" min="0"></label>
+      <button class="go" id="ratFill" type="button">照比例點完</button>
+    </div>
+    </details>
+    <div class="vo" id="manOut" aria-live="polite"></div>
+    <details class="adv"><summary>進階設定（怪的強度）</summary>
+      <p class="hint" style="margin-top:0">錄影量到你每秒開 1.7 槍、怪每秒打 1.5 輪，所以怪的速度是 0.8824。第 55 關以後照第 51～54 關的漲幅往後算：王血量每關 ×1.04、攻擊每關 ×1.015，整十關那一關改成血量 ×1.2、攻擊 ×1.15。遊戲改版或數字對不上時再調。</p>
+      <div class="vf v4" style="margin-top:8px">
+        <label>怪的速度<input type="number" id="pR" inputmode="decimal" min="0.05" step="0.05"></label>
+        <label>王血量每關成長 %<input type="number" id="pGrow" inputmode="decimal" min="0" step="1"></label>
+        <label>整十關血量一次漲 %<input type="number" id="pHJ" inputmode="decimal" min="0" step="1"></label>
+        <label>小怪攻擊每關成長 %<input type="number" id="pAGrow" inputmode="decimal" min="0" step="0.5"></label>
+        <label>整十關小怪攻擊一次漲 %<input type="number" id="pAJ" inputmode="decimal" min="0" step="1"></label>
+      </div>
+    </details>
+  </details>
+  <details class="panel fold" id="stFold">
+    <summary><h2>關卡資料</h2><span class="hint">每關喵幣和血量，可以自己改</span></summary>
+    <p class="sub">每個人都一樣，血量填好第 9～54 關，喵幣填好第 9～54 關。第 45～54 關的喵幣是照規律推算的，第 58 關的通關獎勵對得上這個規律。第 32～41 關每隻怪的喵幣每關多 5%，第 37～41 關照這個規律算，和遊戲顯示對得上。第 42 關起改成每關多 4%，第 43、44 關用放置獎勵核對過。血量空著會照前後關卡補上，顯示成灰字。最後三欄是這關要變快，需要多少爆擊率或攻擊力。</p>
+    <div class="scroll" role="region" aria-label="關卡資料表" tabindex="0"><table id="stT">
+      <thead><tr><th>關卡</th><th>喵幣<small>／關</small></th><th>王血量</th><th>小怪血量</th><th class="calc">王不爆擊</th><th class="calc">平均下數</th><th class="calc">秒<small>／關</small></th><th class="calc">每小時</th><th class="calc">贏基準<small>需爆擊</small></th><th class="calc">王少打一下<small>需攻擊</small></th><th class="calc">整關一下秒<small>需攻擊</small></th><th class="sr-th"><span class="sr">刪除</span></th></tr></thead>
+      <tbody id="tbl"></tbody>
+    </table></div>
+    <div class="bar"><button class="go" id="add">＋ 新增關卡</button><button id="resetSt">還原預設關卡資料</button><label class="grow" for="grow">血量成長率（兩邊都沒資料時用）<span class="fx u" style="width:5.5em"><input type="number" id="grow" inputmode="decimal" min="0" step="1"><i>%</i></span></label></div>
+  </details>
+  <div class="two">
+    <details class="panel fold" id="vFold">
+      <summary><h2>驗證收益</h2><span class="hint">用商店或放置獎勵核對</span></summary>
+      <p class="sub">商店的喵幣是最佳關卡 3／6／12 小時的產量，12 小時那格最準。</p>
+    <div class="vf v2">
+      <label>對照來源<select id="vSrc"><option value="shop">商店喵幣</option><option value="idle">放置獎勵畫面</option></select></label>
+      <label id="vShopBox">商店方案<select id="vSh"><option value="3">3 小時生產量</option><option value="6">6 小時生產量</option><option value="12">12 小時生產量</option></select></label>
+      <label id="vStBox">正在掛的關卡<select id="vSt"></select></label>
+    </div>
+    <div class="vf v2" id="vIdleBox" style="margin-top:10px">
+      <label>畫面顯示 小時<input type="number" id="vH" inputmode="numeric" min="0" step="1"></label>
+      <label>分<input type="number" id="vM" inputmode="numeric" min="0" max="59" step="1"></label>
+    </div>
+    <div class="f" style="margin-top:10px"><label for="vGold" id="vGoldL">喵幣</label><input type="text" id="vGold" autocomplete="off" placeholder="例如 7.2M"></div>
+    <div class="vo" id="vOut" aria-live="polite"></div>
+    </details>
+    <details class="panel fold" id="ioFold">
+      <summary><h2>分享設定</h2><span class="hint">複製給別人，或匯入別人的設定</span></summary>
+      <p class="sub">按「複製」把文字傳給朋友，對方貼進這格按「匯入」，就會有一樣的屬性和關卡資料。</p>
+    <textarea id="io" aria-label="設定文字" spellcheck="false" autocomplete="off"></textarea>
+    <div class="bar"><button id="copy">複製</button><button class="go" id="imp">匯入</button><button id="reset">全部回到範例值</button><span class="ioMsg" id="ioMsg" role="status"></span></div>
+    </details>
+  </div>
+</div></section>
+
+<section class="band end"><div class="wrap">
+  <details class="fold-end"><summary><h2>怎麼算的</h2></summary>
+  <ul>
+    <li><b>掛機收益</b>假設每關都打得過。打不打得過，看「推關與配點」。</li>
+    <li><b>放置獎勵</b>：每分鐘殺幾隻 × 分鐘數 × 每關喵幣 ÷ 4（每關 3 隻小怪和 1 隻王）。只算滿的整數分鐘。每分鐘殺的數量是固定的整數，和第幾關、哪個帳號都無關，只看爆擊率，以及小怪和王各要打幾下。每隻都一下死的話，每分鐘 85 隻。</li>
+    <li><b>爆擊率</b>：照面板的機率一下一下擲骰，爆擊傷害是攻擊 ×（100%＋爆擊傷害%）。一下就死的怪，爆擊率再高也不會更快。</li>
+    <li><b>為什麼點了爆擊反而沒變快</b>：遊戲只模擬 1 分鐘，骰子看起來是固定的，爆擊率一變，後面的骰子就錯開，所以會上下跳。王要 5 下左右的關卡，實測每分鐘：50% 殺 78 隻、54% 77 隻、57% 76 隻、59～61% 75 隻、63～69% 76 隻。也就是 50% 到 69% 幾乎沒差，100% 才是 85 隻。</li>
+    <li><b>沒實測的爆擊率怎麼推算</b>：用 32 組骰子各模擬 1 分鐘取平均，每一組都對得上全部實測（37%～69% 共 30 筆）。拿同一套方法試過：只給 50% 以下的實測去推 54%～69%，19 筆平均差 1.6%，最多差約 4%。</li>
+    <li><b>平均打幾下</b>：每一下照爆擊率決定是不是爆擊，打到血量歸零為止的平均。</li>
+    <li><b>每小時喵幣</b>：每分鐘殺幾隻 × 60 × 每關喵幣 ÷ 4。</li>
+    <li><b>基準關卡</b>：你的攻擊力能一下打死每隻怪的最高關。</li>
+    <li><b>商店喵幣</b>：最佳關卡的每小時產量乘上 3、6、12 小時，沒有計時誤差，最適合拿來核對。</li>
+    <li><b>裝備掉落</b>：大約每 415 隻怪掉 1 件。12 張放置獎勵截圖一共約 32,400 隻、78 件，全是大砲，樣本還不多，實際可能在每 330～520 隻掉 1 件之間。高低關的掉落率差不多，關卡越高掉的等級越好，要不要為了大砲換關，用「連掉落的大砲一起比兩關」看。大砲換算喵幣的方法：同樣 5,000 貓條，可以換最佳關卡 3 小時的喵幣，也可以抽 500 次大砲，當作一樣值錢，再照 5 合 1 換算。</li>
+    <li><b>推關模擬</b>：每關血量補滿，依序打 3 隻小怪再打王。你每秒開 1.7 槍，還活著的怪每秒一起攻擊 1.5 次；第一輪比你第一槍晚一點點，所以第一槍打死的怪不會出手。小怪血量是王的 1/5，王的攻擊是小怪的 3 倍。第 9～54 關的血量，和第 19、21、36、40～42、46、50～52 關的小怪攻擊來自遊戲畫面，其他照成長規律算。</li>
+    <li><b>通關率</b>：不用模擬，直接照爆擊率把每一種打法的機率加起來，所以沒有誤差。和跑 2 萬場模擬比過 400 組，都對得上。</li>
+    <li><b>能推到</b>：從第 1 關往上算，單場通關率 0.5% 以上的最高關（平均 200 場會過一次）。只看通關率，不受每場花幾秒影響。「平均打幾場」和「要多久」會比較「前幾下都爆擊才打」、「第一隻小怪幾下內沒打死就重來」和「不重來」，用最快的那種；重來一次要幾秒、最多看到第幾下，在「卡關怎麼刷」填。</li>
+    <li><b>全爆擊極限</b>：每一下都爆擊時打得過的最高關，也就是目前屬性運氣最好能到的地方。</li>
+    <li><b>推薦點法</b>：週排名看最高關卡，所以先求推得遠。把預算的各種分法都比過，挑能推最遠的；通關率也一樣高的，選掛機收益最高的。「不點爆擊率」和「也點爆擊率」各算一組放在一起比。「想推到第幾關」用同樣的方法反推最少要多少喵幣（會考慮點爆擊率）。</li>
+    <li><b>養成規劃</b>：先估到結算共有多少喵幣，用「推薦點法」算出最後的配置，再從現在起一次一次買。只買最後配置裡用得到的等級，會多賺喵幣的先買，買不到更多收益了才補生命。一天算 20.4 小時掛機，期限 2 天以上會留最後半天推關。只掛過了的關，或單場通關率 5% 以上的關。</li>
+    <li><b>貓條怎麼用</b>：抽 1 次 10 貓條；換喵幣一次 5,000 貓條，拿最佳關卡 3 小時的產量。到結算前掛機賺的喵幣也算進去，全部照推薦點法點完，再比能推到第幾關。差不到 0.3 關就優先抽卡，因為召喚等級會留著；一樣遠的挑掛機賺最多的。抽卡照遊戲公布的機率一抽一抽模擬，召喚升級就換下一級的機率，5 個相同的合成 1 個下一級，看最後最好的是哪一張。大砲和戰車的數值、Lv.1～15 的機率來自遊戲畫面，兩種召喚的機率相同。</li>
+    <li><b>等級和升級費用</b>：攻擊＝10×Lv＋100、生命＝50×Lv＋1,000、爆擊率＝10%＋0.2%×Lv、爆傷＝50%＋5%×Lv。費用從升級畫面反推：攻擊 29,237.56×1.003^(Lv−924)＋160；生命 13,696.72×1.003^(Lv−671)＋172；爆擊率 97,590×1.015^(Lv−200)；爆傷 42,438.22×1.012^(Lv−180)＋34。每級先取整數再加總，升級畫面的 x1、x10、x100 共 35 筆都對得上（攻擊到 Lv.1140）。</li>
+  </ul>
+  </details>
+</div></section>
+
+<script>
+{
+const DEF={atk:10450,hp:6000,cr:30,cd:50,eqA:1500,eqAp:0,eqH:2000,eqHp:0,
+  grow:20,vSt:'best',vSrc:'shop',vSh:3,vH:3,vM:0,vGold:'',
+  pR:0.881,pGrow:4,pHJ:20,pAGrow:1.5,pAJ:15,pRe:3,pGate:2,pTarget:'',pGold:'',pCr:false,pRatL:[4,4,0,1],pLv:['','','',''],tk:'',tkD:'',tkDay:'',tkHr:'',wkM:'w',wkAll:'',pMax:'',sLv:[5,2],sXp:[0,0],sNeed:[800,300],inv:[Array(20).fill(0),Array(20).fill(0)],
+  stages:[[9,464,3400,696],[10,472,10400,2000],[11,480,12500,2500],[12,492,15000,3000],[13,504,18000,3600],[14,516,21600,4300],[15,528,25900,5100],[16,540,31100,6200],[17,552,37300,7400],[18,564,44800,8900],[19,576,53800,10700],[20,588,80700,16100],[21,600,88800,17700],[22,616,97600,19500],[23,632,107400,21400],[24,648,118200,23600],[25,664,130000,26000],[26,680,143000,28600],[27,696,157300,31400],[28,712,173000,34600],[29,728,190300,38000],[30,744,247400,49400],[31,760,272200,54400],[32,800,299400,59900],[33,840,329300,65800],[34,884,362300,72400],[35,928,398500,79700],[36,976,438300,87600],[37,1024,482200,96400],[38,1076,'',''],[39,1128,'',''],[40,1184,700100,140020],[41,1244,756100,151220],[42,1292,816600,163320],[43,1344,882020,176404],[44,1396,952580,190516],[45,1452,1028790,205758],[46,1512,1111090,222218],[47,1572,1199980,239996],[48,1636,1295980,259196],[49,1700,1399655,279931],[50,1768,1679585,335917],[51,1840,1746770,349354],[52,1912,1816640,363328],[53,1988,1889305,377861],[54,2068,1964880,392976],[55,2152,2039180,407836],[56,2240,2123880,424776],[57,2328,2211550,442310],[58,2420,2295680,459136],[59,2516,2389730,477946],[60,2616,2868430,573686],[61,2708,2982480,596496],[62,2804,3099030,619806],[63,2904,3228400,645680],[64,3004,3355880,671176],[65,3108,3492150,698430],[66,3216,3628300,725660],[67,3328,3774830,754966],[68,3444,3926980,785396],[69,3564,4082730,816546],[70,3688,4695080,939016],[71,3816,4884780,976956],[72,3948,5075700,1015140],[73,4088,5277730,1055546],[74,4232,5494530,1098906],[75,4380,5711330,1142266],[76,4532,5938580,1187716],[77,4692,6172030,1234406],[78,4856,6429480,1285896],[79,5024,6683130,1336626],[80,5200,7665080,1533016],[81,5384,7980830,1596166],[82,5572,8310880,1662176],[83,5768,8626950,1725390],[84,5968,8973230,1794646],[85,6176,9368700,1873740],[86,6392,9720130,1944026],[87,6616,10120030,2024006],[88,6848,10503680,2100736],[89,7088,10933380,2186676],[90,7336,12589280,2517856],[91,7592,13072580,2614516],[92,7856,13598780,2719756],[93,8132,14163080,2832616],[94,8416,14724200,2944840],[95,8712,15309780,3061956],[96,9016,15903580,3180716],[97,9332,16565780,3313156],[98,9660,17214830,3442966],[99,10000,17910900,3582180],[100,10352,23277380,4655476],[101,10716,24137100,4827420],[102,11092,25020300,5004060],[103,11480,25946250,5189250],[104,11880,26941050,5388210],[105,12296,27902930,5580586],[106,12728,28946030,5789206],[107,13172,30016150,6003230],[108,13632,31136000,6227200],[109,14108,32263430,6452686],[110,14600,36802280,7360456],[111,15112,38145830,7629166],[112,15640,39586500,7917300],[113,16188,41027180,8205436],[114,16756,42549080,8509816],[115,17344,44131230,8826246],[116,17952,45765750,9153150],[117,18580,47443030,9488606],[118,19232,49216200,9843240],[119,19904,51032130,10206426],[120,20600,58162900,11632580]],
+  dataV:8};
+const G={mobs:3,boss:1};
+const KEY='idleStageCalc4',clone=o=>JSON.parse(JSON.stringify(o));
+const N=v=>{const x=Number(v);return Number.isFinite(x)?x:0};
+const NUMK=['atk','hp','cr','cd','eqA','eqAp','eqH','eqHp','grow','vH','vM','pR','pGrow','pHJ','pAGrow','pAJ','pRe','pGate'];
+/* 讀存檔／匯入共用：只留認得的欄位並轉成正確型別；舊欄位（cdf、mode、cal…）自然丟掉。
+   keepStages=false 時（沒有 dataV 的舊存檔）關卡資料換成新預設。 */
+function norm(v,keepStages){
+  const s=clone(DEF);
+  for(const k of Object.keys(DEF))if(k!=='stages'&&k!=='dataV'&&v[k]!=null)s[k]=v[k];
+  if(v.pRe==null&&(v.pRst!=null||v.pPrep!=null))s.pRe=N(v.pRst)+N(v.pPrep);
+  for(const k of NUMK)s[k]=N(s[k]);s.pRe=Math.min(60,Math.max(0,s.pRe));s.pGate=Math.min(6,Math.max(0,Math.round(s.pGate)));
+  s.vGold=typeof s.vGold==='string'||typeof s.vGold==='number'?String(s.vGold):'';
+  s.vSrc=s.vSrc==='idle'?'idle':'shop';
+  s.pGold=typeof s.pGold==='string'||typeof s.pGold==='number'?String(s.pGold):'';s.pCr=s.pCr===true;
+  s.pRatL=[0,1,2,3].map(i=>Array.isArray(s.pRatL)&&N(s.pRatL[i])>=0?N(s.pRatL[i]):DEF.pRatL[i]);
+  s.pLv=[0,1,2,3].map(i=>Array.isArray(s.pLv)&&s.pLv[i]!==''&&s.pLv[i]!=null&&N(s.pLv[i])>=0?Math.round(N(s.pLv[i])):'');if(!(s.pR>0)||s.pR===0.85||s.pR===0.8824)s.pR=DEF.pR;   /* 0.8824→0.881：2026-12-15 對 外部模擬器 494 組通關率掃描，0.8806～0.8812 命中最多 */if(s.pGrow===8)s.pGrow=DEF.pGrow;if(s.pAGrow===2.5)s.pAGrow=DEF.pAGrow;
+  s.pTarget=s.pTarget==null?'':String(s.pTarget);
+  for(const k of['tk','tkD'])s[k]=N(s[k])>0?Math.min(1e6,Math.floor(N(s[k]))):'';
+  s.tkDay=s.tkDay===''||s.tkDay==null?'':Math.min(7,Math.max(0,N(s.tkDay)));s.tkHr=s.tkHr===''||s.tkHr==null?'':Math.min(23,Math.max(0,Math.floor(N(s.tkHr))));delete s.tkAd;
+  if(s.tkDay!==''&&s.tkDay%1){if(s.tkHr==='')s.tkHr=Math.min(23,Math.round(s.tkDay%1*24));s.tkDay=Math.floor(s.tkDay)}
+  {const two=(a,d,lo,hi)=>[0,1].map(i=>Array.isArray(a)&&a[i]!=null?Math.min(hi,Math.max(lo,Math.floor(N(a[i])))):d[i]);
+    s.sLv=two(s.sLv,DEF.sLv,1,15);s.sXp=two(s.sXp,DEF.sXp,0,1e6);s.sNeed=two(s.sNeed,DEF.sNeed,0,1e6);
+    s.inv=[0,1].map(i=>Array.from({length:20},(_,j)=>Math.min(9999,Math.max(0,Math.floor(N(s.inv?.[i]?.[j]))))))}
+  s.wkM=s.wkM==='t'?'t':'w';s.wkAll=s.wkAll===''||s.wkAll==null?'':Math.min(365,Math.max(0,Math.floor(N(s.wkAll))));s.pMax=N(s.pMax)>0?Math.min(150,Math.floor(N(s.pMax))):'';
+  s.vSh=[3,6,12].includes(N(s.vSh))?N(s.vSh):3;
+  s.vSt=s.vSt==='best'?'best':N(s.vSt);
+  if(keepStages)s.stages=v.stages.filter(Array.isArray).map(r=>[0,1,2,3].map(j=>r[j]===''||r[j]==null?'':N(r[j])));
+  /* dataV 1 的存檔只有到第 37 關：保留使用者改過的關卡，補上新預設裡沒有的關 */
+  /* dataV 3 以前沒有第 43～54 關的血量 */
+  if(keepStages&&N(v.dataV)<4){const have=new Set(s.stages.map(r=>N(r[0])));for(const r of DEF.stages)if(!have.has(r[0])&&(r[0]>42||N(v.dataV)<2))s.stages.push(clone(r));s.stages.sort((a,b)=>N(a[0])-N(b[0]))}
+  /* dataV 2 的第 40、41 關喵幣是舊推算值：沒改過的換成每關 ×1.05（每隻四捨五入）算出的值 */
+  if(keepStages&&N(v.dataV)<3)for(const r of s.stages){if(N(r[0])===40&&N(r[1])===1180)r[1]=1184;if(N(r[0])===41&&N(r[1])===1236)r[1]=1244}
+  /* 第 42 關喵幣：遊戲顯示 1.2K；2026-12-13 主號攻擊升到 1094 後遊戲自動從第 39 關換掛第 42 關（每分鐘 36 隻對 41 隻），所以只可能是 1,288～1,296，取 1,292（＝第 41 關每隻 311×1.04）。dataV 5 的 1,268 自動換回 */
+  if(keepStages&&N(v.dataV)<6)for(const r of s.stages)if(N(r[0])===42&&N(r[1])===1268)r[1]=1292;
+  /* 第 43 關喵幣：2026-12-14 主號掛 5 分鐘 62.1K（每隻 336＝第 42 關 323×1.04）。第 44 關掛 1 分鐘 12.9K（37 隻×349）也吻合。第 45～54 關照 ×1.04 推算，選關視窗第 58 關首次通關 24.2K（＝每關 2,420×10）對得上。dataV 6 以前空白的補上，自己填過的保留 */
+  if(keepStages&&N(v.dataV)<7)for(const r of s.stages)if(N(r[0])>=43&&N(r[0])<=54&&!(N(r[1])>0))r[1]=DEF.stages.find(d=>d[0]===N(r[0]))[1];
+  /* 第 55～120 關：2026-12-15 由 外部模擬器反推（首領最多打擊數＋平均打擊數夾出王血，喵幣＝每隻×4）。dataV 7 以前沒有的補上 */
+  if(keepStages&&N(v.dataV)<8){const have=new Set(s.stages.map(r=>N(r[0])));for(const r of DEF.stages)if(!have.has(r[0])&&r[0]>54)s.stages.push(clone(r));s.stages.sort((a,b)=>N(a[0])-N(b[0]))}
+  s.dataV=8;return s;
+}
+let S=clone(DEF);
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&typeof v==='object'&&Array.isArray(v.stages))S=norm(v,!!v.dataV)}catch(e){}
+const $=id=>document.getElementById(id);
+const K=v=>v>=1e6?(v/1e6).toFixed(2)+'M':v>=1000?(v/1000).toFixed(1)+'K':String(Math.round(v));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function fillHP(idx){
+  const rows=S.stages,known=rows.map((r,i)=>[i,N(r[idx])]).filter(([,v])=>v>0),g=1+Math.max(0,N(S.grow))/100;
+  return rows.map((r,i)=>{
+    const v=N(r[idx]);if(v>0)return[v,true];if(!known.length)return[0,false];
+    const lo=known.filter(([j])=>j<i).pop(),hi=known.find(([j])=>j>i),sOf=j=>N(rows[j][0]),s=N(r[0]);
+    /* 中間跨整十關時，跳之前沿用前一關的每關倍率（和推關模擬同一條規則），否則幾何內插 */
+    if(lo&&hi){const s0=sOf(lo[0]),s1=sOf(hi[0]),dec=Math.floor(s0/10)*10+10,pv=known.find(([j])=>sOf(j)===s0-1),r0=pv?lo[1]/pv[1]:0;
+      if(dec<=s1&&s<dec&&r0>1)return[lo[1]*r0**(s-s0),false];
+      const t=(s-s0)/((s1-s0)||1);return[lo[1]*(hi[1]/lo[1])**t,false]}
+    const k=lo||hi;return[k[1]*g**(s-sOf(k[0])),false];
+  });
+}
+const mult=P=>1+N(P.cd)/100;
+/* 每隻怪的期望下數 [E, E²]：以 (普攻次數 a, 爆擊次數 b) 為狀態的 DP，最多 3000 下。
+   和舊版同一條遞推，只把 Map 換成以 b 為索引的陣列（快很多）。 */
+const LIM=3000;
+function hitStats(hp,atk,c,m){
+  if(hp<=0)return[0,0];if(atk<=0)return[Infinity,Infinity];if(atk>=hp)return[1,1];
+  /* 打滿 3000 下都打不死（舊版的結果就是 3000 下），直接回傳，免得卡住 */
+  if((LIM-1)*atk*Math.max(1,m)<hp)return[LIM,LIM*LIM];
+  let cur=new Float64Array(2),nx=new Float64Array(2),lo=0,hi=0,E=0,E2=0;cur[0]=1;
+  for(let k=0;k<LIM&&lo<=hi;k++){
+    if(nx.length<k+2){const a=new Float64Array(2*k+4),b=new Float64Array(2*k+4);a.set(cur);cur=a;nx=b}
+    let nlo=Infinity,nhi=-1;
+    for(let b=lo;b<=hi;b++){
+      const p=cur[b];cur[b]=0;if(p<1e-16)continue;   /* 機率極小的狀態略過：計算量從 k² 降到約 k√k（第 100 關以後要上千下） */
+      E+=p;E2+=(2*k+1)*p;const a=k-b;
+      if(c<1&&(a+1)*atk+b*atk*m<hp){nx[b]+=p*(1-c);if(b<nlo)nlo=b;if(b>nhi)nhi=b}
+      if(c>0&&a*atk+(b+1)*atk*m<hp){nx[b+1]+=p*c;if(b+1<nlo)nlo=b+1;if(b+1>nhi)nhi=b+1}
+    }
+    const t=cur;cur=nx;nx=t;lo=nlo;hi=nhi;
+  }
+  return[E,E2];
+}
+const memo=new Map();
+/* 放置獎勵＝每分鐘殺幾隻（整數）× 分鐘數 × 每關喵幣 ÷ 4。遊戲只模擬 1 分鐘，再乘上分鐘數，所以同樣條件永遠一樣。
+   每下照面板爆擊率擲骰；骰子串是固定的，爆擊（或沒爆擊）那下會多抽一次，爆擊率一變後面就錯開，所以相鄰幾級會上下跳。
+   DICE 是 32 串骰子，每一串都能重現全部實測（37～69% 共 32 筆），由 tests/idle_dice_gen.js、idle_dice_pick.js 產生：第 1 字是 DT 的第幾組時間（每下秒數、每關間隔、第一下），
+   第 2 字是哪種情況多抽（2 爆擊、3 沒爆擊），後面每兩個字是一顆骰子（36 進位，0～999）。實測過的條件 32 串都一樣，其他條件取平均當推算值。 */
+const DT=[[0.6,0.4,1]];
+const DICE=["02oj8e7mcn70mbnsdgpaiwdr00l3lio7dlp8ek0nebqe6zk7cc7n9y6lftb6feay9ocw22qb7l0hb47wj32del7t7obza99oocj66afyktli02b3ddqaez78ftj7cecfdzku2vcjf8e3dmctd6c21e7vp648izkacy007i4e5ogjr8ae204yq5oe9ri8p0jqn2di4j5g3rmsb40pd31h844yjqm709f7ak56g74pr5ak46n6pxee7bb3accsacl86qqigycgdf9uax2q1sg7dddy8y21ixecgbexl7jgix3r1v2hespk23haf03rkp9hkbiw40cvbz839medabngalhmotnd64jcfgh80r1389f25o4h8v4skybbnf1e6f0ne2e7mka78mpk88nklwa0ab11hmpc"].map(t=>{const n=(t.length-2)/2,u=new Float64Array(n);for(let i=0;i<n;i++)u[i]=(parseInt(t.slice(2+2*i,4+2*i),36)+.5)/1000;return{c:t[1]==='2',u,q:DT[+t[0]]}});
+const CR_TOP=69;
+function kill1(d,bh,mh,a,c,m){
+  const u=d.u,L=u.length,A=a*m,[hit,gap,first]=d.q;let T=first,k=0,i=0;
+  for(;;T+=gap)for(let j=0;j<4;j++){let hp=j===3?bh:mh;
+    do{if(T>60.000001)return k;const x=u[i++%L]<c;hp-=x?A:a;if(x===d.c)i++;T+=hit}while(hp>0);
+    k++}
+}
+/* 每分鐘殺幾隻：k 平均、lo～hi 各串的範圍 */
+const kmemo=new Map();
+function kpm(x,P){
+  const a=N(P.atk),c=Math.min(1,Math.max(0,N(P.cr)/100)),m=mult(P);
+  if(!(a>0)||!hpOK(x))return{k:0,lo:0,hi:0};
+  const q=h=>a*m>=h?Math.ceil(h/a):'h'+h/a,key=q(x.b)+'|'+q(x.m)+'|'+c+'|'+(a*m>=x.b&&a*m>=x.m?'':m);
+  let r=kmemo.get(key);
+  if(!r){let t=0,lo=1e9,hi=0;for(const d of DICE){const k=kill1(d,x.b,x.m,a,c,m);t+=k;if(k<lo)lo=k;if(k>hi)hi=k}
+    r={k:t/DICE.length,lo,hi};if(kmemo.size>50000)kmemo.clear();kmemo.set(key,r)}
+  return r;
+}
+/* 放置掉落（12 張放置獎勵截圖：喵幣換算約 32,360 隻，共掉 78 件，全是大砲）：高低關的掉落率差不多（第 13～19 關 0.24%、41 關 0.23%、43 關約 0.27%），關卡只影響等級。
+   每隻各自擲骰，所以件數是 Poisson；lo～hi 是 95% 範圍。等級只寫有實測的關卡附近，中間沒資料就不寫 */
+const DROP=78/32360;
+const DROP_T=[[9,22,'第 13～19 關實測：破舊 I 71%、II 16%、III 13%','第 13～19 關',(27+6*5+5*25)/38],[36,46,'第 41、43 關實測：破舊 III 62%、IV 30%、一般 I 8%','第 41、43 關',(25*25+12*125+3*625)/40]];   /* 最後一欄＝平均一件值幾件破舊 I（5 合 1） */
+/* 連大砲一起比：大砲換成喵幣的價錢＝同樣貓條拿去換喵幣（5,000 貓條＝最佳關 3 小時）或抽 500 次大砲，兩邊一樣值錢，再照合成換算成破舊 I。
+   沒實測等級的關，借最近的實測關 */
+const CMP={a:'',b:''};
+const eqUnit=r=>r*3/500/(sumVal(S.sLv[0])/100);   /* sumVal 用百分比加總，除回 100 */
+function cmpRow(o,P,h,u){const s=o.x.s,far=a=>s<a[0]?a[0]-s:s>a[1]?s-a[1]:0,T=DROP_T.reduce((a,b)=>far(b)<far(a)?b:a),n=kpm(o.x,P).k*60*h*DROP;
+  return{s,g:o.r*h,n,v:n*T[4],e:n*T[4]*u,src:T[3]}}
+function renderCmp(RG,best,P){
+  const L=RG.filter(o=>o.r>0),out=$('cmpOut');if(L.length<2||!(best.r>0)){setH(out,'要有兩關以上算得出收益才能比。');return}
+  const nx=L.filter(o=>o!==best).reduce((a,b)=>b.r>a.r?b:a),get=(k,d)=>L.find(o=>String(o.x.s)===CMP[k])||d,A=get('a',best),B=get('b',A===nx?best:nx);
+  for(const[k,o]of[['cmpA',A],['cmpB',B]]){patch($(k),L.map(q=>`<option value="${q.x.s}">第 ${q.x.s} 關</option>`).join(''));if($(k).value!==String(o.x.s))$(k).value=String(o.x.s)}
+  const d=Math.min(365,Math.max(0,N($('cmpD').value)));if(!(d>0)){setH(out,'填要掛幾天。');return}
+  if(A===B){setH(out,'選兩個不同的關卡。');return}
+  const u=eqUnit(best.r),a=cmpRow(A,P,d*24,u),b=cmpRow(B,P,d*24,u),w=a.g+a.e>=b.g+b.e?a:b,l=w===a?b:a,tr=(n,f,c='')=>`<tr class="${c}"><th scope="row">${n}</th><td>${f(a)}</td><td>${f(b)}</td></tr>`;
+  let h=`<b>掛第 ${w.s} 關</b>，${d} 天合計多 <b>${K(w.g+w.e-l.g-l.e)}</b> 喵幣。`;
+  if(w.g>l.g+l.e)h+=`就算第 ${w.s} 關的大砲全部不算，還是第 ${w.s} 關賺。`;
+  else if(w.g<l.g)h+=`喵幣少 ${K(l.g-w.g)}，靠大砲補回來。`;
+  h+=`<table class="cmp"><thead><tr><th></th><th>第 ${a.s} 關</th><th>第 ${b.s} 關</th></tr></thead><tbody>`+tr('喵幣',x=>K(x.g))+tr('掉幾件大砲',x=>Math.round(x.n)+' 件')+
+    tr('合成後約等於',x=>(x.v/625).toFixed(x.v<6250?1:0)+' 件一般 I')+tr('大砲換算喵幣',x=>K(x.e))+tr('合計',x=>K(x.g+x.e),'sum')+'</tbody></table>';
+  h+=`<span class="hint">大砲照抽卡的價錢換算：5,000 貓條可以換 ${K(best.r*3)} 喵幣，也可以抽 500 次大砲（召喚 Lv.${S.sLv[0]}，在「貓條怎麼用」改）。掉落等級用${a.src===b.src?a.src:a.src+'、'+b.src}的實測。</span>`;
+  setH(out,h);
+}
+function dropN(k){
+  const n=k*DROP;if(!(n>0))return{n:0,lo:0,hi:0};
+  if(n>400){const d=1.96*Math.sqrt(n);return{n,lo:Math.round(n-d),hi:Math.round(n+d)}}
+  let p=Math.exp(-n),c=p,i=0,lo=-1;for(;;){if(lo<0&&c>=.025)lo=i;if(c>=.975)return{n,lo,hi:i};i++;p*=n/i;c+=p}
+}
+/* 平均打幾下（只拿來顯示） */
+function hs(hp,P){
+  const atk=N(P.atk),c=Math.min(1,Math.max(0,N(P.cr)/100)),m=mult(P),key=hp+'|'+atk+'|'+c+'|'+m;
+  let r=memo.get(key);if(!r){if(memo.size>50000)memo.clear();r=hitStats(hp,atk,c,m);memo.set(key,r)}
+  return r;
+}
+function stages(){const B=fillHP(2),M=fillHP(3);return S.stages.map((r,i)=>({s:N(r[0]),g:N(r[1]),b:B[i][0],bk:B[i][1],m:M[i][0],mk:M[i][1],i}))}
+const hits=(x,P)=>G.mobs*hs(x.m,P)[0]+G.boss*hs(x.b,P)[0];
+/* 血量未知（0）的關卡不算收益，免得 0 血被當成瞬殺 */
+const hpOK=x=>x.b>0&&(G.mobs===0||x.m>0);
+const rate=(x,P)=>kpm(x,P).k*x.g*15;
+const one=(x,P)=>hpOK(x)&&x.b<=N(P.atk)&&(G.mobs===0||x.m<=N(P.atk));
+const atkOf=Q=>(N(Q.atk)+N(Q.eqA))*(1+N(Q.eqAp)/100),hpOf=Q=>(N(Q.hp)+N(Q.eqH))*(1+N(Q.eqHp)/100);
+const eff=Q=>({...Q,atk:atkOf(Q)});
+function solve(P){
+  const X=stages(),R=X.map(x=>hpOK(x)&&x.g>0?{x,r:rate(x,P),h:hits(x,P),t:240/kpm(x,P).k}:{x,r:0,h:NaN,t:NaN});
+  if(!R.length)return{R};
+  /* 沒有喵幣資料的關不拿來比收益 */
+  const RG=R.some(o=>o.x.g>0)?R.filter(o=>o.x.g>0):R,ones=RG.filter(o=>one(o.x,P));
+  const base=ones.length?ones.reduce((a,b)=>b.x.s>a.x.s?b:a):RG[0];
+  const best=R.reduce((a,b)=>b.r>a.r?b:a);
+  return{R,RG,base,best,anyOne:ones.length>0};
+}
+function need(x,base,P){
+  if(x===base||!hpOK(x)||!hpOK(base)||!(x.g>0))return'—';
+  const d=c=>rate(x,{...P,cr:c*100})-rate(base,{...P,cr:c*100});
+  /* 殺的數量會上下跳，逐 1% 找第一個贏的 */
+  if(d(1)<0)return'達不到';
+  for(let i=0;i<100;i++)if(d(i/100)>=0)return i+'%';
+  return'100%';
+}
+function bossN(x,P){if(x.b<=N(P.atk))return 1;return N(P.atk)>0?Math.ceil(x.b/N(P.atk)):0}
+function lessOne(x,P){if(!(x.b>0))return'—';const n=bossN(x,P);if(n<=1)return'已一下秒';return K(Math.ceil(x.b/(n-1)))}
+function parseGold(v){const m=String(v).normalize('NFKC').trim().toUpperCase().replace(/,/g,'').replace(/^\./,'0.').match(/^(\d+(?:\.(\d*))?)\s*([KM萬])?$/);if(!m)return null;
+  const u=m[3]==='M'?1e6:m[3]==='K'?1e3:m[3]==='萬'?1e4:1,dec=(m[2]||'').length;return{v:Number(m[1])*u,step:u>1?u/10**dec:1}}
+/* 遊戲顯示喵幣是無條件捨去到小數一位（1.77M 顯示 1.7M） */
+const pct=d=>d<0.05?'不到 0.1%':d.toFixed(1)+'%';
+const gameFmt=v=>v>=1e6?(Math.floor(v/1e5)/10).toFixed(1)+'M':v>=1e3?(Math.floor(v/100)/10).toFixed(1)+'K':String(Math.floor(v));
+
+/* 只在內容有變時才改 DOM：減少閃爍、螢幕閱讀器不會每次輸入都重唸 */
+const last=new Map();
+function setH(el,h){if(last.get(el)!==h){last.set(el,h);el.innerHTML=h}}
+function setT(el,t){if(el.textContent!==t)el.textContent=t}
+/* 把新 HTML 套到既有節點上（結構相同就只改屬性和文字），正在輸入的格子不會被換掉 */
+function morph(a,b){
+  if(a.nodeType!==1||b.nodeType!==1||a.nodeName!==b.nodeName){
+    if(a.nodeType===3&&b.nodeType===3){if(a.nodeValue!==b.nodeValue)a.nodeValue=b.nodeValue}else a.replaceWith(b);return}
+  for(const{name,value}of[...b.attributes])if(a.getAttribute(name)!==value)a.setAttribute(name,value);
+  for(const{name}of[...a.attributes])if(!b.hasAttribute(name))a.removeAttribute(name);
+  if(a.nodeName==='INPUT'){const v=b.getAttribute('value')||'';if(a!==document.activeElement&&a.value!==v)a.value=v;return}
+  const ac=[...a.childNodes],bc=[...b.childNodes];
+  if(ac.length!==bc.length){a.replaceChildren(...bc);return}
+  ac.forEach((n,i)=>morph(n,bc[i]));
+}
+function patch(el,html){
+  if(last.get(el)===html)return;last.set(el,html);
+  const t=document.createElement(el.nodeName);t.innerHTML=html;
+  if(t.childNodes.length!==el.childNodes.length){el.replaceChildren(...t.childNodes);return}
+  [...el.childNodes].forEach((n,i)=>morph(n,t.childNodes[i]));
+}
+
+function renderVerify(R,best,P){
+  const sel=$('vSt');
+  const opts=`<option value="best">最佳關卡（第 ${best.x.s} 關）</option>`+R.map(o=>`<option value="${o.x.s}">第 ${o.x.s} 關</option>`).join('');
+  if(last.get(sel)!==opts){last.set(sel,opts);sel.innerHTML=opts}
+  const want=S.vSt==='best'||!R.some(o=>String(o.x.s)===String(S.vSt))?'best':String(S.vSt);
+  if(sel.value!==want)sel.value=want;
+  const shop=S.vSrc!=='idle';
+  const o=shop||S.vSt==='best'?best:(R.find(r=>String(r.x.s)===String(S.vSt))||best),x=o.x,q=kpm(x,P),kt=q.lo===q.hi?`每分鐘殺 ${q.lo} 隻`:`推算每分鐘殺 ${q.k.toFixed(1)} 隻（可能 ${q.lo}～${q.hi} 隻）`;
+  $('vIdleBox').style.display=shop?'none':'';$('vStBox').style.display=shop?'none':'';$('vShopBox').style.display=shop?'':'none';
+  if($('vSrc').value!==(shop?'shop':'idle'))$('vSrc').value=shop?'shop':'idle';
+  if($('vSh').value!==String(S.vSh))$('vSh').value=String(S.vSh);
+  setT($('vGoldL'),shop?'商店顯示的喵幣（可直接填 7.2M）':'放置獎勵拿到的喵幣（可直接填 94.5K）');
+  $('vGold').placeholder=shop?'例如 7.2M':'例如 94.5K';
+  const out=$('vOut');
+  if(!(q.k>0)){setH(out,N(P.atk)>0?'這關 1 分鐘殺不到怪。':'攻擊力是 0，打不動這關。');return}
+  if(shop){
+    const hr=S.vSh,u=x.g*15*hr,pred=u*q.k,pl=u*q.lo,ph=u*q.hi,g=parseGold(S.vGold);
+    let h=`最佳關卡是第 ${x.s} 關，商店「${hr}小時生產量」應該顯示<br><strong>${gameFmt(pred)}</strong><br><span class="hint">每小時 ${K(pred/hr)}，${kt}。</span>`;
+    if(String(S.vGold).trim()&&!g)h+='<br><span class="bad">喵幣格式看不懂，請填像 1.8M 或 7.2M。</span>';
+    else if(g&&g.v>0){
+      const hi=g.v+g.step;
+      if(ph>=g.v&&pl<hi)h+=`<br><span class="ok">✓ 商店 ${gameFmt(g.v)}，對得上。</span>`;
+      else{const d=pl>=hi?(pl/hi-1)*100:(ph/g.v-1)*100;h+=`<br><span class="bad">✗ 算出來比商店${d>0?'高':'低'} ${pct(Math.abs(d))}。</span><br>先檢查屬性和裝備有沒有填錯；都沒錯的話，可能是遊戲選的最佳關卡不是這一關。`}
+      h+=`<br><span class="hint">照商店數字反推，每分鐘殺 ${(g.v/u).toFixed(1)}～${(hi/u).toFixed(1)} 隻。12 小時那格最準。</span>`}
+    setH(out,h);return}
+  const vH=Math.max(0,Math.floor(N(S.vH))),vM=Math.max(0,Math.floor(N(S.vM))),n=vH*60+vM,hm=`${vH}小時${vM}分`;
+  if(!(n>0)){setH(out,'填入放置獎勵畫面上顯示的時間。');return}
+  const u=n*x.g/4,lo=u*q.lo,hi=u*q.hi,same=gameFmt(lo)===gameFmt(hi);
+  let h=`第 ${x.s} 關，畫面顯示「${hm}」時，喵幣應${same?'該是':'在'}<br><strong>${gameFmt(lo)}${same?'':' ～ '+gameFmt(hi)}</strong><br><span class="hint">${kt}，只算滿的整數分鐘。</span>`;
+  const dq=dropN(n*q.k);h+=`<br><span class="hint">大砲通常掉 ${dq.lo}～${dq.hi} 件，平均 ${dq.n<10?dq.n.toFixed(1):Math.round(dq.n)} 件。</span>`;
+  const g=parseGold(S.vGold);
+  if(String(S.vGold).trim()&&!g)h+='<br><span class="bad">喵幣格式看不懂，請填像 94.5K 或 94500。</span>';
+  else if(g&&g.v>0){
+    const top=g.v+g.step,a=Math.ceil(g.v/u-1e-9),b=Math.ceil(top/u-1e-9)-1;
+    if(top>lo&&g.v<=hi)h+=`<br><span class="ok">✓ 實際 ${gameFmt(g.v)}，對得上。</span>`;
+    else{const d=g.v>hi?(g.v/hi-1)*100:(1-top/lo)*100;h+=`<br><span class="bad">✗ 實際 ${gameFmt(g.v)} 比算出來的${g.v>hi?'高':'低'} ${pct(d)}。</span><br>先檢查屬性和裝備有沒有填錯，還有領獎勵之後有沒有換過關卡或升級。`}
+    if(b>=a)h+=`<br><span class="hint">照實際喵幣反推，每分鐘殺 ${a}${b>a?'～'+b:''} 隻。</span>`}
+  setH(out,h);
+}
+
+/* 角色四項欄位填等級，內部仍存數值：數值＝基礎＋每級×等級（升級畫面反推） */
+const LVK={atk:[10,100],hp:[50,1000],cr:[0.2,10],cd:[5,50]};
+const toLv=(k,v)=>Math.round((v-LVK[k][1])/LVK[k][0]),fromLv=(k,L)=>Math.round((LVK[k][1]+LVK[k][0]*L)*10)/10;
+const shown=k=>k in LVK?String(toLv(k,N(S[k]))):String(S[k]);
+const INPUTS=['atk','hp','cr','cd','eqA','eqAp','eqH','eqHp','grow','vH','vM','pR','pGrow','pHJ','pAGrow','pAJ','pRe','pGate'];
+const fmt=v=>Math.round(v).toLocaleString();
+function renderSettings(){
+  for(const k of INPUTS){const el=$(k);if(document.activeElement!==el&&el.value!==shown(k))el.value=shown(k)}
+  setH($('v_atk'),fmt(N(S.atk)));setH($('v_hp'),fmt(N(S.hp)));setH($('v_cr'),N(S.cr)+'%');setH($('v_cd'),fmt(N(S.cd))+'%');
+  const A=atkOf(S),H=hpOf(S);
+  setH($('tot'),`<div class="tl"><span>戰鬥攻擊力</span><b>${fmt(A)}</b></div>`+
+    `<div class="tl" style="margin-top:4px"><span>戰鬥生命值</span><b>${fmt(H)}</b></div><div class="tf">對照戰鬥畫面的血條</div>`);
+  /* 手誤提醒：只提示，不改玩家的輸入 */
+  const T0='這個數字看起來多打了幾個 0？',W={atk:N(S.atk)>=1e6?T0:'',hp:N(S.hp)>=1e6?T0:'',
+    cr:N(S.cr)>100?'爆擊率最多 100%（Lv.450），超過的部分不算。':N(S.cr)<0?'爆擊率不能是負的。':'',
+    cd:N(S.cd)>=1e4?'這格填等級，不是爆擊傷害 %（1,250% 是 Lv.240）。':N(S.cd)<0?'爆擊傷害不能是負的。':'',eqA:N(S.eqA)>=1e6?T0:'',eqH:N(S.eqH)>=1e6?T0:''};
+  for(const k in W){const w=$('w_'+k);setT(w,W[k]);w.hidden=!W[k];$(k).setAttribute('aria-invalid',W[k]?'true':'false')}
+  setH($('critHit'),'目前爆擊一下 ＝ <b>'+K(A*mult(S))+'</b> 傷害');
+  if(document.activeElement!==$('vGold')&&$('vGold').value!==S.vGold)$('vGold').value=S.vGold;
+  if(document.activeElement!==$('pGold')&&$('pGold').value!==S.pGold)$('pGold').value=S.pGold;
+  if(document.activeElement!==$('pTarget')&&$('pTarget').value!==S.pTarget)$('pTarget').value=S.pTarget;
+  RID.forEach((id,i)=>{const el=$(id),v=String(S.pRatL[i]);if(document.activeElement!==el&&el.value!==v)el.value=v});
+  renderAlloc();
+}
+function renderResults(){
+  const P=eff(S),{R,RG,base,best,anyOne}=solve(P);
+  if(!R.length){
+    setH($('headline'),'還沒有關卡');setT($('baseNote'),'到下方「關卡資料」按「新增關卡」或「還原預設關卡資料」。');
+    for(const k of['kRate','kVs','kIdle'])setT($(k),'—');$('crWarn').hidden=true;
+    patch($('rows'),'');patch($('tbl'),'');$('more').hidden=true;$('dropNote').hidden=true;setH($('vOut'),'還沒有關卡。');$('vSt').innerHTML='';last.delete($('vSt'));return}
+  const ok=best.r>0,max=Math.max(...R.map(o=>o.r),1),r0=base.r||1;
+  setH($('headline'),ok?`掛<b>第 ${best.x.s} 關</b>最划算`:!R.some(o=>hpOK(o.x))?'關卡缺血量資料，到「關卡資料」至少填一關的王和小怪血量':'攻擊力要大於 0 才算得出來');
+  setT($('baseNote'),!ok?'':anyOne?`基準：第 ${base.x.s} 關（攻擊力 ${K(N(P.atk))} 能一下秒每隻怪的最高關）`:'攻擊力還沒辦法一下秒任何一關，基準暫用第一關');
+  {const c=N(S.cr),w=$('crWarn');w.hidden=!(ok&&c>CR_TOP&&c<100);setT(w,`爆擊率 ${CR_TOP}%～100% 之間是推算的，多半和實際差 3% 以內。`)}
+  setT($('kRate'),ok?K(best.r):'—');
+  setT($('kVs'),!ok?'—':best===base?'就是基準':'+'+((best.r/r0-1)*100).toFixed(1)+'%');
+  {const d=ok?dropN(kpm(best.x,P).k*720):null,t=DROP_T.find(a=>best.x.s>=a[0]&&best.x.s<=a[1]);$('dropNote').hidden=!d;
+    setT($('dropNote'),d?`放置 12 小時大約掉 ${Math.round(d.n)} 件大砲。${t?t[2]+'。':''}`:'')}
+  setT($('kIdle'),ok?gameFmt(best.r*3):'—');$('kIdle').title=ok?'實際約 '+K(best.r*3)+'，遊戲會無條件捨去到小數一位':'';
+  /* 長條預設只顯示最佳關附近 7 關（基準關在外面也一起顯示），按鈕展開全部 */
+  const bi=RG.indexOf(best),few=RG.length<=WIN*2+3,st=Math.max(0,Math.min(bi-WIN,RG.length-(WIN*2+1))),shown=showAll||few?RG:RG.filter((o,i)=>(i>=st&&i<=st+WIN*2)||o===base);
+  const mb=$('more');mb.hidden=few;mb.setAttribute('aria-expanded',String(showAll));
+  setT(mb,showAll?'收合，只看最佳關附近':`顯示全部 ${RG.length} 關（目前只顯示 ${shown.length} 關）`);
+  patch($('rows'),shown.map(o=>{const d=(o.r/r0-1)*100,cls=ok&&o===best?'best':d>0.05?'win':'';
+    return `<div class="row ${cls}"><div class="st">${o.x.s}<small>${Number.isFinite(o.h)?o.h.toFixed(2)+' 下':'—'}</small></div><div class="trk" aria-hidden="true"><div class="fill" style="width:${(o.r/max*100).toFixed(2)}%"></div><div class="base" style="left:${(base.r/max*100).toFixed(2)}%"></div></div><div class="val">${K(o.r)}</div><div class="vs ${d>0.05?'p':d<-0.05?'n':''}">${o===base?'基準':(d>0?'+':'')+d.toFixed(1)+'%'}</div></div>`}).join(''));
+  patch($('tbl'),R.map(o=>{const x=o.x,L=`第 ${x.s} 關`;
+    return `<tr class="${ok&&o===best?'hl':''}"><td class="in" data-l="關卡"><input class="s" type="number" inputmode="decimal" data-k="${x.i},0" value="${x.s}" aria-label="${L} 關卡編號"></td>`+
+      `<td class="in" data-l="喵幣／關"><input type="number" inputmode="decimal" data-k="${x.i},1" value="${x.g>0?x.g:''}" placeholder="未知" aria-label="${L} 喵幣"></td>`+
+      `<td class="in" data-l="王血量"><input type="number" inputmode="decimal" data-k="${x.i},2" value="${x.bk?x.b:''}" placeholder="${x.b?Math.round(x.b):''}" aria-label="${L} 王血量"></td>`+
+      `<td class="in" data-l="小怪血量"><input type="number" inputmode="decimal" data-k="${x.i},3" value="${x.mk?x.m:''}" placeholder="${x.m?Math.round(x.m):''}" aria-label="${L} 小怪血量"></td>`+
+      `<td class="calc" data-l="王不爆擊">${x.b>0?bossN(x,P)+' 下':'—'}</td><td class="calc" data-l="平均下數">${Number.isFinite(o.h)?o.h.toFixed(2):'—'}</td><td class="calc" data-l="秒／關">${Number.isFinite(o.t)?o.t.toFixed(3):'—'}</td>`+
+      `<td class="calc" data-l="每小時">${x.g>0?K(o.r):'—'}</td><td class="calc" data-l="贏基準需爆擊">${need(o.x,base.x,P)}</td><td class="calc" data-l="王少打一下需攻擊">${lessOne(x,P)}</td><td class="calc" data-l="整關一下秒需攻擊">${!hpOK(x)?'—':one(x,P)?'已達成':K(Math.max(x.b,G.mobs?x.m:0))}</td>`+
+      `<td><button class="del" data-del="${x.i}" aria-label="刪除${L}">刪除</button></td></tr>`}).join(''));
+  renderVerify(RG,best,P);renderCmp(RG,best,P);
+}
+
+/* ===== 模擬推關 =====
+   規則（錄影實測，第 36 關 7 場）：每關血補滿；玩家每 0.588 秒打一下（每秒 1.7 槍），依序打 3 小怪再打王；
+   活著的怪每 0.667 秒一起打一輪（每秒 1.5 輪，怪速度 r＝1.5/1.7＝0.8824）；第一輪比玩家第一下晚 0.1 輪（約 67 毫秒，第 46、50 關多場錄影量的），打死的怪不出手。 */
+const LAG=0.1;
+const PUSH_B={19:53800,21:88800,39:583450,40:700100,41:756100,42:816600,43:882020,44:952580,45:1028790,46:1111090,47:1199980,48:1295980,49:1399655,50:1679585,51:1746770,52:1816640,53:1889305,54:1964880};   /* 截圖實測王血量，另併入關卡表。43～54 由使用者逐關抄的小怪血量×5（每關 ×1.08、第 50 關 ×1.2、之後 ×1.04，12 關全部吻合） */
+/* 小怪打玩家一下；王＝3 倍。截圖／錄影實測：19、21、36、40、41、42、46、50、51 關（51 是截圖反推 1,150～1,154）；第 30～49 關每關 ×1.025，第 40、50 關那一下是 ×1.15（全部對得上）。
+   20、29、30、39、49 關是由前後實測推的（20 幾關 ×1.05），只用來讓中間的關別跨整十關亂插 */
+const PUSH_D=[[19,246],[20,295],[21,310],[29,458],[30,551],[36,639],[39,688],[40,791],[41,811],[42,831],[46,917],[47,940],[48,964],[49,988],[50,1136],[51,1153],[52,1170],[53,1188],[54,1206],[55,1224],[56,1242],[57,1261],[58,1280],[59,1299],[60,1331],[61,1351],[62,1371],[63,1392],[64,1413],[65,1434],[66,1456],[67,1478],[68,1500],[69,1523],[70,1561],[71,1584],[72,1608],[73,1632],[74,1656],[75,1681],[76,1706],[77,1732],[78,1758],[79,1784],[80,1829],[81,1856],[82,1884],[83,1912],[84,1941],[85,1970],[86,2000],[87,2030],[88,2060],[89,2091],[90,2143],[91,2175],[92,2208],[93,2241],[94,2275],[95,2309],[96,2344],[97,2379],[98,2415],[99,2451],[100,2549],[101,2587],[102,2626],[103,2665],[104,2705],[105,2746],[106,2787],[107,2829],[108,2871],[109,2914],[110,2984],[111,3029],[112,3074],[113,3120],[114,3167],[115,3215],[116,3263],[117,3312],[118,3362],[119,3412],[120,3497]];   /* 第 47～120 關：2026-12-15 外部模擬器 爆擊率 100% 生命門檻實測。規則（精確分數、每關四捨五入）：第 41～49 關 ×1.025、第 50 關 ×1.15、之後每關 ×1.015、整十關 ×1.025、第 100 關 ×1.04；第 47～65、70、76、80、90、99 關實測全對。第 101、105、110 關用實測值（110 比規則少 3）；第 100、120 關實測反常（可能是特殊關），先照規則 */
+function pushKnown(){const k={};for(const r of S.stages){const n=N(r[0]),b=N(r[2]);if(n>0&&b>0)k[n]=b}for(const n in PUSH_B)k[n]=PUSH_B[n];return k}
+function pushStage(n){
+  const K=pushKnown(),ks=Object.keys(K).map(Number).sort((a,b)=>a-b),g=1+Math.max(0,N(S.pGrow))/100,j=1+Math.max(0,N(S.pHJ))/100;
+  let B=K[n],est=false;
+  if(!(B>0)){est=true;const lo=ks.filter(x=>x<n).pop(),hi=ks.find(x=>x>n);
+    /* 兩邊都有資料：中間跨整十關時，跳之前沿用前一段的每關倍率（第 38、39 關照第 30 關起 ×1.1），否則幾何內插 */
+    const dec=Math.floor(lo/10)*10+10,r0=K[lo-1]>0?K[lo]/K[lo-1]:0;
+    if(lo!=null&&hi!=null)B=dec<=hi&&n<dec&&r0>1?K[lo]*r0**(n-lo):K[lo]*(K[hi]/K[lo])**((n-lo)/(hi-lo));
+    else if(lo!=null){B=K[lo];for(let i=lo+1;i<=n;i++)B*=i%10===0?j:g}
+    else{B=K[hi];for(let i=hi;i>n;i--)B/=i%10===0?j:g}}
+  const D=PUSH_D,L=D[D.length-1];let dm;
+  if(n>=L[0]){dm=L[1];for(let i=L[0]+1;i<=n;i++){dm*=1+Math.max(0,N(i%10===0?S.pAJ:S.pAGrow))/100}}
+  else if(n<D[0][0])dm=D[0][1]/1.1**(D[0][0]-n);
+  else{let a=D[0],b=D[1];for(let i=0;i<D.length-1;i++)if(n>=D[i][0]){a=D[i];b=D[i+1]}dm=a[1]*(b[1]/a[1])**((n-a[0])/(b[0]-a[0]))}
+  return{n,B,M:B/5,dm,db:dm*3,est:est||n>Math.max(...PUSH_D.map(d=>d[0]))};
+}
+function rng32(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function fightOnce(st,P,rnd){
+  const hp=[st.M,st.M,st.M,st.B],dg=[st.dm,st.dm,st.dm,st.db],Te=1/P.r;let i=0,th=0,tv=LAG/P.r,tk=0;
+  while(i<4){
+    if(th<=tv+1e-9){hp[i]-=rnd()<P.cr?P.A*P.cdm:P.A;if(hp[i]<=0)i++;th+=1;if(th>5000)return false}  /* 同時：玩家先 */
+    else{for(let k=i;k<4;k++)tk+=dg[k];tv+=Te;if(tk>=P.HP)return false}
+  }
+  return true;
+}
+/* 通關率直接算，不用模擬：第 j 隻在第 T 槍倒下前會挨 R(T)＝⌈(T−1)×怪速度−0.1⌉ 輪，
+   整場挨打＝小怪一下×[R(T1)+R(T2)+R(T3)+3R(T4)]，小於血量就贏。k 槍打死一隻的機率由爆擊次數的二項分布算。 */
+const binMemo=new Map();
+/* tail[k][c]＝k 槍裡至少爆 c 次的機率 */
+function binTail(cr,kmax){let o=binMemo.get(cr);if(o&&o.length>kmax)return o;if(binMemo.size>500)binMemo.clear();
+  const n=Math.max(60,kmax+1);o=[];let row=new Float64Array([1]);
+  for(let k=0;k<=n;k++){const t=new Float64Array(k+2);for(let c=k;c>=0;c--)t[c]=t[c+1]+row[c];o.push(t);
+    const nx=new Float64Array(k+2);for(let c=0;c<=k;c++){nx[c]+=row[c]*(1-cr);nx[c+1]+=row[c]*cr}row=nx}
+  binMemo.set(cr,o);return o}
+function killBy(H,A,m,tail,k){/* k 槍內打死血量 H 的機率 */const c=Math.ceil((H/A-k)/(m-1)-1e-9);return c<=0?1:c>k?0:tail[k][c]}
+let WB=[new Float64Array(4096),new Float64Array(4096)],WF=new Float64Array(256),WG=new Float64Array(256),WR=new Int32Array(256);
+/* s＝從半路開始算：{i:正在打第幾隻, hp:牠剩多少血, T:已經開幾槍, u:已經倒下的怪打了你幾下}；kk＝第一隻要在幾槍內打死 */
+function winP(st,A,cr,m,HP,r,s={i:0,hp:st.M,T:0,u:0},kk=1e9){
+  let U=Math.ceil(HP/st.dm-1e-9)-1;if(U<0||!(A>0))return 0;   /* 最多挨幾下小怪的量還活著 */
+  if(A>=st.B&&!s.T)return 1;m=Math.max(m,1+1e-9);
+  const R=T=>T<=1?0:Math.ceil((T-1)*r-LAG-1e-9);
+  /* 都沒爆擊也只要 full 槍，打王最晚要在第 X 槍打死 */
+  const full=3*Math.ceil(st.M/A)+Math.ceil(st.B/A);let X=1;while(X<full&&X<4000&&3*R(X+1)<=U)X++;U=Math.min(U,6*R(X));
+  if(X>=WF.length){WF=new Float64Array(X+64);WG=new Float64Array(X+64);WR=new Int32Array(X+64)}
+  const tail=binTail(cr,X),f=WF,g=WG,RR=WR;let mk=0;             /* f[k]＝小怪剛好第 k 槍倒下 */
+  for(let k=1,p0=0;k<=X;k++){const p=killBy(st.M,A,m,tail,k);f[k]=p-p0;p0=p;mk=k;if(p>1-1e-13)break}
+  for(let T=0;T<=X;T++){g[T]=T?killBy(st.B,A,m,tail,T):0;RR[T]=R(T)}
+  if(X<4&&!s.T||!s.T&&!(g[X-3]>0))return 0;
+  const W=U+1,Z=(X+1)*W;if(WB[0].length<Z)WB=[new Float64Array(Z*2),new Float64Array(Z*2)];
+  let cur=WB[0],nx=WB[1];cur.fill(0,0,Z);if(s.T>X||s.u>U)return 0;cur[s.T*W+s.u]=1;let lo=s.T,hi=s.T;
+  /* 第一隻要打的血量可能不是滿的 */
+  const part=(H,n)=>{const q=new Float64Array(X+1);for(let k=1,p0=0;k<=X;k++){const p=k<=n?killBy(H,A,m,tail,k):p0;q[k]=p-p0;p0=p}return q};
+  for(let j=s.i;j<3;j++){nx.fill(0,0,Z);let h2=0;const sp=j===s.i&&(s.T||kk<1e9),ff=sp?part(s.hp,kk):f,mj=sp?X:mk;
+    for(let T=lo;T<=hi;T++)for(let u=0;u<=U;u++){const p=cur[T*W+u];if(p<1e-15)continue;
+      for(let k=1;k<=mj&&T+k<X;k++){if(!(ff[k]>0))continue;const v=u+RR[T+k];if(v>U)break;nx[(T+k)*W+v]+=p*ff[k];if(T+k>h2)h2=T+k}}
+    const t=cur;cur=nx;nx=t;lo++;hi=h2}
+  if(s.i===3)for(let k=1;k<=X;k++)g[k]=killBy(s.hp,A,m,tail,k);
+  let w=0;
+  for(let T=lo;T<=hi;T++){let x=X;for(let u=0;u<=U;u++){const p=cur[T*W+u];while(x>T&&u+3*RR[x]>U)x--;if(x<=T)break;if(p>0)w+=p*g[x-T]}}
+  return Math.min(1,w)}
+const winRate=(n,P)=>winP(pushStage(n),P.A,P.cr,P.cdm,P.HP,P.r);
+/* 每關 2,000 場；贏不到 40 場（機率 <2%）時加跑到 20,000 場，低機率才準 */
+function winMC(n,P,runs=2000){const st=pushStage(n),rnd=rng32(n*7919+1);let w=0,k=0;for(;k<runs;k++)if(fightOnce(st,P,rnd))w++;if(w<40&&runs===2000)for(;k<20000;k++)if(fightOnce(st,P,rnd))w++;return w/k}
+function allCrit(n,P){return fightOnce(pushStage(n),{...P,cr:1},()=>0)}
+/* 小怪清完時至少要剩多少血，後面打王每下都爆才過得了。第 T 槍清完小怪、王要 nb 下全爆，這段時間王打 R(T+nb)−R(T) 輪。
+   清完的時機不同會差一輪，所以取「還有可能過」的時機裡最多（need）和最少（lo）的；top＝前面全爆時會剩多少；
+   p10＝到王時要剩多少才有一成機會。過不了回傳 null */
+function bossNeed(st,P){
+  const C=P.A*Math.max(P.cdm,1+1e-9),R=T=>T<=1?0:Math.ceil((T-1)*P.r-LAG-1e-9),k=Math.ceil(st.M/C-1e-9),nb=Math.ceil(st.B/C-1e-9),one=3*st.dm;
+  if(!(C>0)||nb>4000||k>1300)return null;
+  let need=-1,lo=Infinity,top=0;const T0=3*k;
+  for(let T=T0;T<T0+400;T++){const hp=P.HP-st.dm*(R(k)+R(2*k)+4*R(T)),v=one*(R(T+nb)-R(T));if(hp<=0)break;
+    if(T===T0)top=hp;if(hp>v){need=Math.max(need,v);lo=Math.min(lo,v)}else if(T===T0)return null}
+  if(need<0)return null;
+  let p10=null;const tail=binTail(P.cr,nb*4+40);
+  for(let x=nb;x<nb*4+40;x++)if(killBy(st.B,P.A,Math.max(P.cdm,1+1e-9),tail,x)>=0.1){p10=one*(R(T0+x)-R(T0));break}
+  return{need,lo,top,nb,one,p10,pAll:P.cr**nb}}
+const kUp=v=>v>=1000?(Math.floor(v/100)+1)/10+'K':String(Math.floor(v)+1);   /* 血量要「多於」v：進位到遊戲顯示的 0.1K */
+const kDn=v=>v>=1000?Math.floor(v/100+1e-9)/10+'K':String(Math.floor(v));
+/* 重來打法：第一隻怪 k 下內沒死、或前 nc 下有一下沒爆擊，就放棄重來。回傳 [贏了沒, 花了幾個「玩家出手間隔」, 是不是中途重來]。
+   有給 log 時記下每個動作（動畫用；規則和 fightOnce 相同）：t＝距第一槍幾秒。 */
+const SHOT=0.588;
+function fightT(st,P,rnd,k,log,nc=0){
+  const hp=[st.M,st.M,st.M,st.B],dg=[st.dm,st.dm,st.dm,st.db],Te=1/P.r;let i=0,th=0,tv=LAG/P.r,tk=0;
+  while(i<4){
+    if(th<=tv+1e-9){const c=rnd()<P.cr,d=c?P.A*P.cdm:P.A;hp[i]-=d;if(log)log.push({t:th*SHOT,w:'p',i,d,c,hp:Math.max(0,hp[i])});
+      if(hp[i]<=0)i++;th+=1;if((i===0&&th>=k)||(!c&&th<=nc))return[0,th,1];if(th>5000)return[0,th]}
+    else{const hit=[];for(let j=i;j<4;j++){tk+=dg[j];hit.push([j,dg[j]])}if(log)log.push({t:tv*SHOT,w:'e',hit,php:Math.max(0,P.HP-tk)});
+      tv+=Te;if(tk>=P.HP)return[0,tv-Te]}
+  }
+  return[1,th];
+}
+/* 刷關：規則 w＝{nc:前幾下都要爆擊, k:第一隻小怪幾下內要打死}，沒達成就放棄重來。
+   回傳同時「達成條件而且過關」的機率，直接算，沒有模擬誤差 */
+function winIf(st,P,w){
+  const nc=w.nc||0,C=P.A*P.cdm,hp=[st.M,st.M,st.M,st.B],R=T=>T<=1?0:Math.ceil((T-1)*P.r-LAG-1e-9);
+  if(!nc)return winP(st,P.A,P.cr,P.cdm,P.HP,P.r,undefined,w.k||1e9);
+  /* 前 nc 下都爆擊：結果是固定的，從那裡接著算 */
+  let i=0,left=hp[0],u=0;const U=Math.ceil(P.HP/st.dm-1e-9)-1;
+  for(let T=1;T<=nc;T++){left-=C;if(left<=1e-6){u+=(i<3?1:3)*R(T);if(i===3)return u<=U?P.cr**T:0;left=hp[++i]}}
+  return P.cr**nc*winP(st,P.A,P.cr,P.cdm,P.HP,P.r,{i,hp:left,T:nc,u})}
+/* 這個規則平均要刷多久：re＝從放棄（或被打倒）到下一場開第一槍要幾秒。
+   gate＝達成條件的機率、pc＝達成之後的通關率、E＝平均幾秒、F＝平均打幾場（放棄的不算）、tries＝平均開打幾次 */
+function grind(st,P,w,re,runs){
+  const J=winIf(st,P,w);if(!(J>1e-7))return null;
+  const nc=w.nc||0,k=w.k||Infinity;let gate=1,quit=0;
+  if(nc){for(let j=1;j<=nc;j++)quit+=P.cr**(j-1)*(1-P.cr)*j;gate=P.cr**nc}
+  else if(k<Infinity){gate=killBy(st.M,P.A,Math.max(P.cdm,1+1e-9),binTail(P.cr,k),k);quit=(1-gate)*k}
+  /* 達成條件之後一場平均打幾槍 */
+  const rnd=rng32(st.n*7919+17+nc*31+(k<99?k:0));let a=0,m=0;
+  for(let t=0;m<runs&&t<runs*40;t++){let i=0;const r=fightT(st,P,()=>i++<nc?0:rnd(),k);if(!r[2]){a+=r[1];m++}}
+  if(!m)return null;
+  const E=(quit+gate*a/m)*SHOT/J+(1/J-1)*re;
+  return{...w,p:J,gate,pc:Math.min(1,J/gate),E,F:Math.max(1,gate/J),tries:1/J}}
+/* 每關挑平均過關時間最短的規則（最多看到第 pGate 下就要決定）。「能推到」看單場通關率 ≥ PASS_P（平均 200 場內過一次）。 */
+const PASS_P=0.005,GATES=6;
+const pRe=()=>Math.max(0,N(S.pRe));
+const clrMemo=new Map();
+function clearTime(n,P,p){
+  if(!(p>=0.001))return null;
+  const key=JSON.stringify([n,P,S.pRe,S.pGate,S.pGrow,S.pHJ,S.pAGrow,S.pAJ,S.stages]);if(clrMemo.has(key))return clrMemo.get(key);if(clrMemo.size>400)clrMemo.clear();
+  const st=pushStage(n),L=[{}];for(let g=1;g<=S.pGate;g++)L.push({nc:g},{k:g});
+  let best=null;for(const w of L){const x=grind(st,P,w,pRe(),600);if(x&&(!best||x.E<best.E*0.999))best=x}
+  clrMemo.set(key,best);return best;
+}
+const ruleTx=c=>c.nc?`前 ${c.nc} 下都爆擊才打，不然就重來`:c.k?`前 ${c.k} 下沒打死第一隻就重來`:'不重來';
+const fmtT=E=>E<60?Math.max(1,Math.round(E))+' 秒':E<3600?(E/60<10?(E/60).toFixed(1):Math.round(E/60))+' 分鐘':(E/3600).toFixed(1)+' 小時';
+/* 平均打幾場：只算打完的場（開局不好就重來的不算），下面小字是平均要花多久 */
+const runsCell=(n,P,p)=>{const c=clearTime(n,P,p);if(!c)return'—';return `${c.F<1.5?'1 場':'約 '+Math.round(c.F).toLocaleString()+' 場'}<small class="rk">${fmtT(c.E)}</small>`};
+const pushP=Q=>({A:atkOf(Q),cr:Math.min(1,Math.max(0,N(Q.cr)/100)),cdm:1+Math.max(0,N(Q.cd))/100,HP:hpOf(Q),r:Math.min(5,Math.max(0.05,N(S.pR)||DEF.pR))});
+/* 這關推不推得到：單場通關率 ≥ PASS_P */
+function passStage(n,P){return winRate(n,P)>=PASS_P}
+/* 關卡越後面越難，從 n0 附近往上（或往下）找能推到的最高關，不用從第 1 關算起 */
+function reachFrom(P,n0){let n=Math.max(1,n0);if(!passStage(n,P)){while(n>1&&!passStage(n-1,P))n--;return n-1}while(n<150&&passStage(n+1,P))n++;return n}
+const reachMemo=new Map();
+function pushReach(P){
+  const key=JSON.stringify([P,S.pR,S.pGrow,S.pHJ,S.pAGrow,S.pAJ,S.stages]);if(reachMemo.has(key))return reachMemo.get(key);if(reachMemo.size>60)reachMemo.clear();
+  const out=pushReach0(P);reachMemo.set(key,out);return out}
+function pushReach0(P){
+  let reach=0,ceil=0;const all=[];
+  for(let n=1;n<=150;n++){const p=winRate(n,P),ac=allCrit(n,P);
+    const ok=reach===n-1&&p>=PASS_P;all.push({n,p,ac});
+    if(ok)reach=n;if(ac&&ceil===n-1)ceil=n;
+    if(!ac&&p<0.001)break}
+  const from=Math.max(1,reach-3,9);
+  return{reach,ceil,all,rows:all.filter(o=>o.n>=from).map(o=>({...o,...pushStage(o.n)}))};
+}
+/* 點法：每級費用由截圖反推；每次挑（期望傷害×生命）每喵幣增幅最大的一級 */
+const UPC={atk:L=>Math.round(29237.56*1.003**(L-924)+160.23),hp:L=>Math.round(13696.72*1.003**(L-671)+172.41),cr:L=>Math.round(97590*1.015**(L-200)),cd:L=>Math.round(42438.22*1.012**(L-180)+34.16)};
+/* 等級由數值換算（截圖兩點以上驗證：Lv.924 攻擊 9,340、Lv.671 生命 34,550、Lv.200 爆擊 50%、Lv.180 爆傷 950%） */
+const lvOf=()=>({atk:Math.max(1,toLv('atk',N(S.atk))),hp:Math.max(1,toLv('hp',N(S.hp))),cr:Math.max(1,toLv('cr',N(S.cr))),cd:Math.max(1,toLv('cd',N(S.cd)))});
+function lvStats(lv){const L=lvOf();return{...S,atk:N(S.atk)+(lv.atk-L.atk)*10,hp:N(S.hp)+(lv.hp-L.hp)*50,cr:Math.min(100,N(S.cr)+(lv.cr-L.cr)*0.2),cd:N(S.cd)+(lv.cd-L.cd)*5}}
+function planGreedy(budget,useCr){
+  const lv=lvOf();
+  const keys=useCr?['atk','hp','cd','cr']:['atk','hp','cd'];
+  const pw=l=>{const q=pushP(lvStats(l));return q.A*(1+q.cr*(q.cdm-1))*q.HP};
+  let spent=0,base=pw(lv);
+  for(let it=0;it<20000;it++){
+    let bk=null,be=-1;
+    for(const k of keys){if(k==='cr'&&lvStats(lv).cr>=100)continue;const c=UPC[k](lv[k]),e=(pw({...lv,[k]:lv[k]+1})/base-1)/c;if(e>be){be=e;bk=k}}
+    if(!bk)break;const c=UPC[bk](lv[bk]);if(spent+c>budget)break;
+    spent+=c;lv[bk]++;base=pw(lv);
+  }
+  return{lv,spent,Q:lvStats(lv)};
+}
+/* 推薦點法：從低的關往上，每一關都找「把預算花完後通關率最高」的點法，直到怎麼點都不到 0.5% 為止。
+   生命值只有「多挨得住一下」才有用，所以只比每個剛好多挨一下的等級；剩下的錢在攻擊、爆傷、爆擊率之間分。
+   先粗略比一輪，再從最好的幾組往細調。通關率是直接算的，沒有模擬誤差。 */
+const planMemo=new Map(),PCUM={},PCN={atk:9000,hp:9000,cr:450,cd:3000};
+/* PCUM[k][L]＝從 0 級升到 L 級的總費用 */
+function pcum(k){if(PCUM[k])return PCUM[k];const a=new Float64Array(PCN[k]+1);for(let L=0;L<PCN[k];L++)a[L+1]=a[L]+UPC[k](L);return PCUM[k]=a}
+function lvFor(k,a,money){const t=pcum(k),n=PCN[k];if(a>=n)return a;const w=t[a]+money+1e-6;let lo=a,hi=n;while(lo<hi){const m=(lo+hi+1)>>1;if(t[m]<=w)lo=m;else hi=m-1}return lo}
+const pcost=(k,a,b)=>b>a?b<=PCN[k]?pcum(k)[b]-pcum(k)[a]:costTo(k,a,b):0;
+function planCtx(B,useCr){
+  const L0=lvOf(),g=1+N(S.eqAp)/100,h=1+N(S.eqHp)/100,r=Math.min(5,Math.max(0.05,N(S.pR)||DEF.pR));
+  return{B,L0,r,cMax:useCr?Math.max(L0.cr,lvFor('cr',L0.cr,B)):L0.cr,seen:new Map(),
+    A:L=>(N(S.atk)+(L-L0.atk)*10+N(S.eqA))*g,H:L=>(N(S.hp)+(L-L0.hp)*50+N(S.eqH))*h,
+    C:L=>Math.min(1,Math.max(0,(N(S.cr)+(L-L0.cr)*0.2)/100)),D:L=>1+Math.max(0,N(S.cd)+(L-L0.cd)*5)/100,
+    hLv:x=>{const a=(x/h-N(S.eqH)-N(S.hp))/50+L0.hp;return Math.max(L0.hp,Math.floor(a+1e-9)+1)}}}   /* 生命值超過 x 的最低等級 */
+const FS=[0,.06,.2,.4,.6,.8,1];
+/* 這一關花 B 喵幣最高能有多少通關率。回傳由高到低的幾組 */
+function bestAt(n,x,seed=[]){
+  const st=pushStage(n),{B,L0}=x,uOf=H=>Math.ceil(H/st.dm-1e-9)-1,u0=uOf(x.H(L0.hp)),u1=Math.max(u0,uOf(x.H(lvFor('hp',L0.hp,B)))),c0=L0.cr,c1=x.cMax,memo=new Map();
+  const ev=(c,u,f)=>{c=Math.round(Math.min(c1,Math.max(c0,c)));u=Math.round(Math.min(u1,Math.max(u0,u)));f=Math.min(1,Math.max(0,f));
+    const key=c+','+u+','+f.toFixed(4);let o=memo.get(key);if(o)return o;
+    const hp=u<=u0?L0.hp:x.hLv(st.dm*u),R=B-pcost('cr',c0,c)-pcost('hp',L0.hp,hp);
+    if(R<0)o={v:-1,p:0};
+    else{let a=lvFor('atk',L0.atk,R*f);const cd=lvFor('cd',L0.cd,R-pcost('atk',L0.atk,a));a=lvFor('atk',a,R-pcost('atk',L0.atk,a)-pcost('cd',L0.cd,cd));
+      const A=x.A(a),C=x.C(c),D=x.D(cd),H=x.H(hp),p=winP(st,A,C,D,H,x.r);
+      o={p,c,u,f,lv:{atk:a,hp,cr:c,cd},v:p+1e-9*Math.log(A*(1+C*(D-1))*H)}}
+    memo.set(key,o);return o};
+  const nc=c1>c0?Math.min(6,c1-c0):0,us=Math.max(1,Math.ceil((u1-u0)/9)),all=[];
+  for(let i=0;i<=nc;i++)for(let u=u0;u<=u1;u+=us)for(const f of FS)all.push(ev(nc?c0+(c1-c0)*i/nc:c0,u,f));
+  all.sort((a,b)=>b.v-a.v);
+  const top=[];for(const o of all){if(o.v<0||top.length>=3)break;if(top.every(t=>Math.abs(t.u-o.u)>us||Math.abs(t.f-o.f)>0.21||Math.abs(t.c-o.c)>(c1-c0)/6+1))top.push(o)}
+  for(const o of seed)if(o.u!=null)top.push(ev(o.c,o.u,o.f));
+  for(let o of top){let dc=nc?(c1-c0)/nc/2:0,du=us/2,df=0.1;
+    for(let it=0;it<60;it++){let b=o;const C=dc>=0.5?[-dc,0,dc]:[0],U=[-Math.max(1,Math.round(du)),0,Math.max(1,Math.round(du))];
+      for(const i of C)for(const j of U)for(const k of[-df,0,df]){const q=ev(o.c+i,o.u+j,o.f+k);if(q.v>b.v)b=q}
+      if(b===o){if(dc<1&&du<=1&&df<0.01)break;dc/=2;du/=2;df/=2}else o=b}}
+  return[...memo.values()].filter(o=>o.v>=0).sort((a,b)=>b.v-a.v)}
+/* quick：貓條區用，要一次比幾十組，少比幾組掛機收益 */
+function planBuild(budget,useCr,quick){
+  const key=JSON.stringify([Math.floor(budget),useCr,!!quick,S.atk,S.hp,S.cr,S.cd,S.eqA,S.eqAp,S.eqH,S.eqHp,S.pR,S.pGrow,S.pHJ,S.pAGrow,S.pAJ,S.stages]);
+  if(planMemo.has(key))return planMemo.get(key);if(planMemo.size>400)planMemo.clear();
+  /* 先用貪婪法抓個大概能推到第幾關，從那附近開始找 */
+  const x=planCtx(Math.max(0,budget),useCr),g=budget>0?planGreedy(budget,useCr):null,n0=reachFrom(pushP(S),1);let n=g?Math.max(n0,reachFrom(pushP(g.Q),n0)):n0,nx=0;
+  let L=bestAt(Math.max(1,n),x);while(n>n0&&L[0].p<PASS_P)L=bestAt(--n,x);
+  for(;n<150;n++){const l=bestAt(n+1,x,L.slice(0,2));if(!(l[0].p>=PASS_P)){nx=l[0].p;break}L=l}
+  /* 通關率幾乎一樣高的幾組，選掛機收益最高的 */
+  const pool=[],hit=new Map();for(const o of L){if(o.p<L[0].p*0.97||pool.length>=(quick?4:12))break;const k=MK.map(m=>o.lv[m]).join();if(!hit.has(k)){hit.set(k,1);pool.push(o)}}
+  let best=null;for(const o of pool){const Q=lvStats(o.lv),r=pool.length>1?idleOf(Q).r:0;if(!best||r>best.r+1e-9)best={lv:o.lv,Q,r}}
+  const out={lv:best.lv,Q:best.Q,spent:MK.reduce((a,k)=>a+pcost(k,x.L0[k],best.lv[k]),0),n,s:n+Math.min(1,nx/PASS_P)};
+  /* 「也點爆擊率」包含不點的情況，不點比較好就用不點的 */
+  if(useCr){const a=planBuild(budget,false,quick);if(a.s>out.s+1e-9){planMemo.set(key,a);return a}}
+  planMemo.set(key,out);return out}
+/* 點完後掛機：最划算關卡和每小時喵幣（掛機模型，爆擊 >50% 時偏高） */
+function idleOf(Q){const b=solve(eff(Q)).best;return b?{s:b.x.s,r:b.r}:{s:0,r:0}}
+/* 目標關卡要多少喵幣：二分搜尋「怎麼點最好」剛好推得到的最少喵幣 */
+const tgtMemo=new Map();
+function costForStage(n){
+  const key=JSON.stringify([n,S.atk,S.hp,S.cr,S.cd,S.eqA,S.eqAp,S.eqH,S.eqHp,S.pR,S.pGrow,S.pHJ,S.pAGrow,S.pAJ,S.stages]);
+  if(tgtMemo.has(key))return tgtMemo.get(key);if(tgtMemo.size>40)tgtMemo.clear();
+  const at=B=>{const o=bestAt(n,planCtx(B,true))[0];return o.p>=PASS_P?o:null};let out=null;
+  if(passStage(n,pushP(S)))out={B:0,lv:lvOf()};
+  else{let lo=0,hi=1e6,o;while(!(o=at(hi))&&hi<1e13){lo=hi;hi*=2}
+    if(o){while(hi-lo>Math.max(1e4,hi*0.002)){const m=(lo+hi)/2,q=at(m);if(q){hi=m;o=q}else lo=m}out={B:hi,lv:o.lv}}}
+  tgtMemo.set(key,out);return out;
+}
+
+/* 自己點：四項目標等級（空白＝目前等級），預算＝能花的喵幣；爆擊率最多 Lv.450（100%） */
+const MK=['atk','hp','cr','cd'],RID=['rA','rH','rC','rD'],MNAME={atk:'攻擊力',hp:'生命值',cr:'爆擊率',cd:'爆擊傷害'},LVMAX={cr:450};
+function costTo(k,a,b){let c=0;for(let L=a;L<b&&L<a+20000;L++)c+=UPC[k](L);return c}
+function manLv(){const L0=lvOf(),t={};MK.forEach((k,i)=>{const v=S.pLv[i];t[k]=Math.min(LVMAX[k]??1e9,Math.max(L0[k],v===''?L0[k]:N(v)))});return t}
+const manCost=t=>{const L0=lvOf();return MK.reduce((a,k)=>a+costTo(k,L0[k],t[k]),0)};
+const budgetV=()=>{const g=parseGold(S.pGold);return g&&g.v>0?g.v:0};
+const setLv=t=>{const L0=lvOf();S.pLv=MK.map(k=>t[k]>L0[k]?t[k]:'')};
+let aMsgT=0;function aMsg(t,ok){const el=$('aMsg');clearTimeout(aMsgT);if(!t){el.hidden=true;return}el.textContent=t;el.classList.toggle('okm',!!ok);el.hidden=false;aMsgT=setTimeout(()=>el.hidden=true,6000)}
+/* 把 k 改到 want 級：往上加時錢不夠就停在買得起的最高級並提示 */
+/* force＝直接打等級或按「滿」：不受預算限制，方便查要花多少；按 ± 才會被預算擋 */
+function stepTo(k,want,force){
+  const L0=lvOf(),t=manLv(),B=budgetV();want=Math.max(L0[k],Math.min(LVMAX[k]??1e9,Math.round(want)));
+  if(want<=t[k]){t[k]=want;setLv(t);aMsg('');return}
+  if(!B||force){t[k]=want;setLv(t);const over=B?manCost(t)-B:0;aMsg(over>0?`超出預算 ${K(over)}：直接打的等級不受預算限制，用來查要花多少。`:'');return}
+  let left=B-manCost(t),L=t[k];
+  while(L<want&&UPC[k](L)<=left){left-=UPC[k](L);L++}
+  if(L<want)aMsg(`錢不夠：${MNAME[k]}${L>t[k]?`只點到 Lv.${L}，`:''}下一級要 ${gameFmt(UPC[k](L))}，只剩 ${K(left)}。`);else aMsg('');
+  t[k]=L;setLv(t);
+}
+/* 照等級比例：每次補「已加等級÷比例」最落後的那項，買不起就停，讓比例維持住 */
+function ratioFill(){
+  const B=budgetV();if(!B){aMsg('先填上面的「能花的喵幣」，才能照比例點。');return}
+  const t=manLv(),r=S.pRatL.map(v=>Math.max(0,N(v))),ks=MK.filter((k,i)=>r[i]>0&&t[k]<(LVMAX[k]??1e9));
+  if(!ks.length){aMsg('比例至少要有一項大於 0。');return}
+  let left=B-manCost(t),add={},n=0;ks.forEach(k=>add[k]=0);
+  for(;n<50000;n++){const k=ks.filter(k=>t[k]<(LVMAX[k]??1e9)).sort((a,b)=>add[a]/r[MK.indexOf(a)]-add[b]/r[MK.indexOf(b)])[0];
+    if(!k||UPC[k](t[k])>left)break;left-=UPC[k](t[k]);t[k]++;add[k]++}
+  setLv(t);aMsg(n?`照 ${S.pRatL.join(':')} 點了 ${ks.map(k=>MNAME[k]+' +'+add[k]).join('、')}，剩 ${K(left)}。`:`錢不夠再點一輪，只剩 ${K(left)}。`,n>0);
+}
+function renderAlloc(){
+  const L0=lvOf(),t=manLv(),Q=lvStats(t),B=budgetV(),spent=manCost(t),left=B-spent;
+  const val={atk:k=>fmt(k.atk),hp:k=>fmt(k.hp),cr:k=>(+N(k.cr).toFixed(1))+'%',cd:k=>fmt(k.cd)+'%'};
+  setH($('aMoney'),B?`剩 <b class="${left<0?'bad':''}">${K(Math.max(0,left))}</b>　<span class="hint">預算 ${K(B)}・已花 ${K(spent)}</span>${left<0?`<br><span class="bad">超出預算 ${K(-left)}</span>`:''}`:spent?`升到這些等級共要約 <b>${K(spent)}</b> 喵幣　<span class="hint">（沒填預算，不限制）</span>`:'<span class="hint">按 +1 或直接打目標等級，就會算要花多少喵幣。</span>');
+  const rows=MK.map(k=>{const up=t[k]-L0[k],mx=t[k]>=(LVMAX[k]??1e9);
+    return `<div class="ar${up?' up':''}"><div class="an"><b>${MNAME[k]}</b> Lv.${L0[k]}${up?` → <b>Lv.${t[k]}</b>（+${up}）`:''}<small>${val[k](S)}${up?' → '+val[k](Q):''}${up?'・花 '+gameFmt(costTo(k,L0[k],t[k])):''}・${mx?'已滿':(up?'再升一級 ':'升一級 ')+gameFmt(UPC[k](t[k]))}</small></div>`+
+      `<div class="st"><button type="button" data-k="${k}" data-d="-10" aria-label="${MNAME[k]} 減 10 級">−10</button><button type="button" data-k="${k}" data-d="-1" aria-label="${MNAME[k]} 減 1 級">−1</button>`+
+      `<input type="number" data-k="${k}" inputmode="numeric" aria-label="${MNAME[k]} 點到幾級" value="${t[k]}">`+
+      `<button type="button" data-k="${k}" data-d="1" aria-label="${MNAME[k]} 加 1 級">+1</button><button type="button" data-k="${k}" data-d="10" aria-label="${MNAME[k]} 加 10 級">+10</button>${k==='cr'?`<button type="button" data-k="cr" data-max="1" aria-label="爆擊率點到滿（Lv.450）">滿</button>`:''}</div></div>`}).join('');
+  const box=$('alloc'),fe=document.activeElement;
+  if(fe&&box.contains(fe)&&fe.tagName==='INPUT'){/* 正在打字：只更新說明，不重畫輸入框 */
+    box.querySelectorAll('.ar').forEach((r,i)=>{const tmp=document.createElement('div');tmp.innerHTML=rows;const n=tmp.children[i];r.className=n.className;r.querySelector('.an').innerHTML=n.querySelector('.an').innerHTML})}
+  else box.innerHTML=rows;
+}
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let ioDirty=false,showAll=false;const WIN=3;
+
+/* 推關：只在區塊展開時算，輸入停 150ms 後才算 */
+const pct2=p=>p>=0.995?'100%':p>=0.1?(p*100).toFixed(0)+'%':p>=0.01?(p*100).toFixed(1)+'%':p>=0.0005?(p*100).toFixed(2)+'%':'<0.05%';
+const es=n=>'';
+const stg=n=>n<1?'—':`第 ${n} 關${es(n)}`;
+const tiles=(R,R0)=>{const d=(a,b)=>R0&&a-b?`<small class="dl">${a>b?'+':''}${a-b}</small>`:'';
+  return `<div class="main-k"><span>能推到</span><strong>${stg(R.reach)}${d(R.reach,R0?.reach)}</strong></div><div><span>全爆擊極限</span><strong>${stg(R.ceil)}${d(R.ceil,R0?.ceil)}</strong></div>`};
+let pushT=0;
+function renderPush(){
+  try{renderPush0();simSync()}finally{document.querySelectorAll('.busy').forEach(e=>e.classList.remove('busy'))}}
+function renderPush0(){
+  if(!$('pushFold').open)return;
+  const P=pushP(S);
+  if(!(P.A>0)||!(P.HP>0)){setH($('pushSum'),'<div>先在上面填攻擊力和生命值。</div>');patch($('pushTbl').tBodies[0],'');setH($('planOut'),'');return}
+  const R=pushReach(P);simR=R;lastPl=null;
+  setH($('pushSum'),tiles(R));
+  patch($('pushTbl').tBodies[0],R.rows.map(o=>`<tr><td>${o.n}${es(o.n)}</td><td>${K(o.B)}</td><td class="${o.n<=R.reach?'ok':''}">${pct2(o.p)}</td><td>${runsCell(o.n,P,o.p)}</td><td>${o.ac?(q=>q&&q.need>0?kUp(q.need):'能過')(bossNeed(o,P)):'<span class="no">過不了</span>'}</td></tr>`).join(''));
+  renderTarget(R);renderGrind(R,P);
+  const g=parseGold(S.pGold);
+  if(!String(S.pGold).trim()){setH($('planOut'),'填上能花多少喵幣，就會算出怎麼點推得最遠。');renderMan(R,null);return}
+  if(!g||!(g.v>0)){setH($('planOut'),'<span class="bad">看不懂這個數字，請填 45M 或 800K 這類寫法。</span>');renderMan(R,null);return}
+  const{a,c,rec}=plans(g.v),L0=lvOf(),same=MK.every(k=>a.lv[k]===c.lv[k]);lastPl={a,c,same};
+  const card=(pl,name,id)=>{const it=MK.filter(k=>pl.lv[k]>L0[k]).map(k=>`<li>${MNAME[k]} Lv.${L0[k]} → <b>${pl.lv[k]}</b></li>`).join('')||'<li>都不點</li>';
+    return `<div class="pcard${pl===rec&&!same?' rec':''}"><p class="pt">${name}${pl===rec&&!same?'<span class="tag">推薦</span>':''}</p>`+
+      `<div class="kp k2">${tiles(pl.R,R)}</div><p class="pm">花 <b>${K(pl.spent)}</b></p><ul class="pl">${it}</ul>`+
+      `<p class="hint pi">點完掛第 ${pl.idle.s} 關，每小時 ${K(pl.idle.r)}</p><button type="button" data-apply="${id}">套用這組</button></div>`};
+  const Pn=pushP(S),Pa=pushP(a.Q),Pc=pushP(c.Q),n0=Math.max(1,R.reach),n1=Math.max(a.R.reach,c.R.reach)+1;
+  const cell=(Rx,Px,n)=>{const o=Rx.all.find(x=>x.n===n);if(!o||!o.ac&&o.p<0.0005)return'<td class="no">過不了</td>';const k=clearTime(n,Px,o.p);
+    return `<td class="${n<=Rx.reach?'ok':''}">${pct2(o.p)}<small>${k?(k.F<1.5?'1 場':'約 '+Math.round(k.F).toLocaleString()+' 場')+'<br>'+fmtT(k.E):''}</small></td>`};
+  let tr='';for(let n=n0;n<=n1;n++)tr+=`<tr><th>${n}</th>${cell(R,Pn,n)}${cell(a.R,Pa,n)}${same?'':cell(c.R,Pc,n)}</tr>`;
+  setH($('planOut'),(same?`<div class="pc2 one">${card(a,'推薦點法（加點爆擊率也不會更好）','a')}</div>`:`<div class="pc2">${card(a,'不點爆擊率','a')}${card(c,'也點爆擊率','c')}</div>`)+
+    `<p class="pt2">每關通關率<small>　小字是平均打幾場、要多久</small></p><div class="scroll" role="region" aria-label="點法每關比較" tabindex="0"><table class="cmp" id="planTbl"><thead><tr><th>關卡</th><th>現在</th>${same?'<th>推薦點法</th>':'<th>不點爆擊率</th><th>也點爆擊率</th>'}</tr></thead><tbody>${tr}</tbody></table></div>`+
+    `<span class="hint">綠字是推得到的關（單場通關率 0.5% 以上）。兩組推得一樣遠時，推薦掛機賺比較多的那組。</span>`);
+  renderMan(R,{lv:rec.lv,R2:rec.R});
+}
+/* 兩組點法：不點爆擊率／也點爆擊率。推得比較遠的推薦；一樣遠就推薦掛機賺比較多的 */
+function plans(B){const a=planBuild(B,false),c=planBuild(B,true);
+  for(const x of[a,c]){x.R=pushReach(pushP(x.Q));x.idle=idleOf(x.Q)}
+  return{a,c,rec:c.R.reach>a.R.reach||(c.R.reach===a.R.reach&&c.idle.r>a.idle.r)?c:a}}
+const idleTop=()=>Math.max(0,...S.stages.filter(r=>N(r[1])>0).map(r=>N(r[0])));
+/* 卡關怎麼刷：前 0～6 下都爆擊的通關率和平均時間 */
+function renderGrind(R,P){
+  const sel=$('gN'),lo=Math.max(1,R.reach-4),hi=Math.max(R.ceil,R.reach),want=Number(sel.value);let h='';
+  for(let n=lo;n<=hi;n++)h+=`<option value="${n}">第 ${n} 關</option>`;if(sel.dataset.h!==h){sel.innerHTML=h;sel.dataset.h=h}
+  const n=sel.dataset.u==='1'&&want>=lo&&want<=hi?want:Math.max(lo,R.reach);sel.value=String(n);if(document.activeElement!==$('pGate'))$('pGate').value=String(S.pGate);
+  const st=pushStage(n),L=[];
+  for(let g=0;g<=GATES;g++)L.push({g,x:grind(st,P,g?{nc:g}:{},pRe(),1000)});
+  const ok=L.filter(o=>o.x&&o.g<=S.pGate),best=ok.length?ok.reduce((a,b)=>b.x.E<a.x.E*0.999?b:a):null;
+  if(!L.some(o=>o.x)){setH($('gOut'),`第 ${n} 關現在過不了，先升級再來刷。`);return}
+  const tr=L.map(({g,x})=>`<tr class="${best&&g===best.g?'gb':g>S.pGate?'gx':''}"><th>${g?`前 ${g} 下都爆`:'不挑'}${best&&g===best.g?' <span class="tag">最快</span>':''}</th><td>${pct2(P.cr**g)}</td><td><b>${x?pct2(x.pc):'—'}</b></td><td>${x?`${fmtT(x.E)}<small>開打 ${Math.round(x.tries).toLocaleString()} 次</small>`:'—'}</td></tr>`).join('');
+  const z=L[0].x,b=best&&best.x,q=bossNeed(st,P);
+  const boss=q&&q.need>0?`<p class="pt2">打到王時看血量</p><table class="cmp" id="bTbl"><tbody>`+
+    `<tr><th>3 隻小怪剛清完</th><td>至少 <b>${kUp(q.need)}</b></td></tr>${q.need>q.one?`<tr><th>王打完第一輪後</th><td>至少 <b>${kUp(q.need-q.one)}</b></td></tr>`:''}`+
+    `${q.p10>q.need?`<tr><th>想要有一成機會<small>小怪剛清完時</small></th><td>至少 <b>${kUp(q.p10)}</b></td></tr>`:''}</tbody></table>`+
+    `<span class="hint">你爆擊一下 ${kDn(P.A*P.cdm)}，打王要爆 ${q.nb} 下；王打你一下 ${kDn(q.one)}，這段時間會打 ${Math.round(q.need/q.one)} 輪。剛好這個血量時要全爆才過得了；不到就直接重來${q.lo<q.need?`（清怪的時機剛好時，${kUp(q.lo)} 也有機會）`:''}。前面每下都爆的話，清完小怪會剩 ${kDn(q.top)}${q.p10>=q.top?'，要更有機會就先升生命':''}。</span>`:'';
+  setH($('gOut'),(b?`第 ${n} 關：${best.g?`<strong>前 ${best.g} 下沒有都爆就重來</strong>`:'<strong>不用挑，每場打完</strong>'}最快，平均 <strong>${fmtT(b.E)}</strong>${best.g&&z?`（不挑要 ${fmtT(z.E)}）`:''}`:`第 ${n} 關在你來得及重來的範圍內過不了。`)+
+    `<div class="scroll" role="region" aria-label="前幾下都爆擊的通關率" tabindex="0"><table class="cmp" id="gTbl"><thead><tr><th>開局</th><th>機率</th><th>通關率</th><th>平均多久</th></tr></thead><tbody>${tr}</tbody></table></div>`+
+    (S.pGate<GATES?`<span class="hint">變淡的是第 ${S.pGate} 下之後的情況，給你看運氣好時有多少機會。要不要用它來挑，改上面的「最多看到第幾下」。</span>`:'')+boss);
+}
+function renderTarget(R){
+  const out=$('tgtOut'),v=String(S.pTarget).trim(),n=Math.round(N(v));
+  if(!v){setH(out,'填一個關卡，算出要花多少喵幣才推得到。');return}
+  if(!(n>0)){setH(out,'<span class="bad">請填關卡數字，例如 50。</span>');return}
+  if(n<=R.reach){setH(out,`現在就推得到第 ${n} 關，不用再花錢。`);return}
+  const c=costForStage(n);
+  if(!c){setH(out,`第 ${n} 關太遠，算不出來。`);return}
+  const L0=lvOf(),lv=c.lv,ln=(name,k)=>lv[k]>L0[k]?`${name} Lv.${lv[k]}`:'',parts=[ln('攻擊','atk'),ln('生命','hp'),ln('爆擊率','cr'),ln('爆傷','cd')].filter(Boolean).join('、');
+  setH(out,`推到第 ${n} 關要 <strong>${K(c.B)}</strong> 喵幣<br><span class="hint">點到 ${parts}</span>`);
+}
+function renderMan(R,rec){
+  const L0=lvOf(),T=manLv();
+  if(MK.every(k=>T[k]===L0[k])){setH($('aRes'),'');setH($('manOut'),'還沒加點。按 +1 開始，或按「套用推薦」拿推薦點法來改。');return}
+  const P3=pushP(lvStats(T)),R3=pushReach(P3),row=(n,x,Q)=>{const i=idleOf(Q);return `<tr><th>${n}</th><td>${stg(x.reach)}</td><td>${stg(x.ceil)}</td><td>${K(i.r)}<small class="rk">第 ${i.s} 關${i.s>=idleTop()?'（資料到此）':''}</small></td></tr>`};
+  setH($('aRes'),`你的點法能推到 <b>${stg(R3.reach)}</b>${rec?`（推薦 ${stg(rec.R2.reach)}）`:''}`);
+  let rows=row('現在',R,S),diff='';
+  if(rec){rows+=row('推薦點法',rec.R2,lvStats(rec.lv));const d=R3.reach-rec.R2.reach;
+    diff=`能推到的關卡${d===0?'和推薦一樣':d>0?`比推薦<span class="ok">多 ${d} 關</span>`:`比推薦<span class="bad">少 ${-d} 關</span>`}。`}
+  rows+=row('你的點法',R3,lvStats(T));
+  const pAt=(x,n)=>x.all.find(o=>o.n===n)||{p:0,ac:false};
+  const same=rec&&MK.every(k=>rec.lv[k]===T[k]),n0=Math.max(1,R.reach),n1=Math.max(R3.ceil,rec?rec.R2.ceil:0,n0);let st='';
+  for(let n=n0;n<=n1;n++){const a=pAt(R,n),c=pAt(R3,n),r=rec&&!same?pAt(rec.R2,n):null;
+    st+=`<tr><td>${n}${es(n)}</td><td>${pct2(a.p)}</td>${r?`<td>${pct2(r.p)}</td>`:''}<td class="${n<=R3.reach?'ok':''}"><b>${pct2(c.p)}</b></td><td>${runsCell(n,P3,c.p)}</td></tr>`}
+  setH($('manOut'),`<div class="scroll" role="region" aria-label="點法比較" tabindex="0"><table class="cmp"><thead><tr><th></th><th>能推到</th><th>全爆擊極限</th><th>掛機每小時</th></tr></thead><tbody>${rows}</tbody></table></div>`+diff+
+    `<details class="adv" open><summary>每一關的通關率</summary><div class="scroll" role="region" aria-label="你的點法各關通關率" tabindex="0"><table class="cmp" id="manTbl"><thead><tr><th>關卡</th><th>現在</th>${rec&&!same?'<th>推薦</th>':''}<th>你的點法</th><th>平均打幾場<small>你的點法</small></th></tr></thead><tbody>${st}</tbody></table></div></details>`);
+}
+function schedulePush(){clearTimeout(pushT);if($('pushFold').open)document.querySelectorAll('#pushSum,#planOut,#manOut,#aRes,#tgtOut').forEach(e=>e.classList.add('busy'));pushT=setTimeout(renderPush,150)}
+
+function all(){renderSettings();renderResults();schedulePush();syncTk();scheduleTk();scheduleWk();if(!ioDirty&&document.activeElement!==$('io'))$('io').value=JSON.stringify(S);save()}
+
+for(const k of INPUTS){const el=$(k);
+  el.addEventListener('input',()=>{const v=el.value;if(v!==''){S[k]=k in LVK?fromLv(k,N(v)):N(v);all()}});
+  /* 離開欄位時把畫面改回實際採用的值（例如清空或填 0 秒時，計算仍用原本的值） */
+  el.addEventListener('blur',()=>{if(el.value!==shown(k))el.value=shown(k)});
+}
+/* 數字欄位在焦點中時滾輪會改到數值，滾動頁面前先離開欄位 */
+document.addEventListener('wheel',e=>{const t=e.target;if(t instanceof HTMLInputElement&&t.type==='number'&&t===document.activeElement)t.blur()},{passive:true});
+/* 屬性面板裡按 Enter 跳到下一格，最後一格收起鍵盤 */
+document.querySelector('.gp').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;
+  const L=[...document.querySelectorAll('.gp input')],i=L.indexOf(e.target);if(i<0)return;e.preventDefault();
+  if(L[i+1]){L[i+1].focus();L[i+1].select()}else e.target.blur()});
+$('more').addEventListener('click',()=>{showAll=!showAll;all();if(!showAll)$('rows').scrollIntoView({block:'nearest'})});
+$('cmpA').addEventListener('change',e=>{CMP.a=e.target.value;renderResults()});$('cmpB').addEventListener('change',e=>{CMP.b=e.target.value;renderResults()});$('cmpD').addEventListener('input',renderResults);
+$('vSt').addEventListener('change',e=>{S.vSt=e.target.value==='best'?'best':N(e.target.value);all()});
+$('vSrc').addEventListener('change',e=>{S.vSrc=e.target.value==='idle'?'idle':'shop';all()});
+$('vSh').addEventListener('change',e=>{S.vSh=N(e.target.value)||3;all()});
+$('vGold').addEventListener('input',e=>{S.vGold=e.target.value;all()});
+/* 沙箱裡 confirm() 會被擋，改成按兩下確認：第一下改字，3 秒內再按才執行 */
+function twice(el,ask,fn){const t0=el.textContent;let tm=0;el.addEventListener('click',()=>{if(!tm){el.textContent=ask;tm=setTimeout(()=>{el.textContent=t0;tm=0},3000);return}clearTimeout(tm);tm=0;el.textContent=t0;fn()})}
+twice($('reset'),'再按一次：全部換回範例值',()=>{S=clone(DEF);ioDirty=false;all();$('ioMsg').textContent='已回到範例值'});
+$('tbl').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const[i,j]=k.split(',').map(Number);if(!S.stages[i])return;S.stages[i][j]=e.target.value===''?'':N(e.target.value);all()});
+$('tbl').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b){S.stages.splice(N(b.dataset.del),1);all()}});
+twice($('resetSt'),'再按一次：換回預設關卡（改過的會不見）',()=>{S.stages=clone(DEF.stages);all()});
+$('add').addEventListener('click',()=>{const l=S.stages[S.stages.length-1];S.stages.push(l?[N(l[0])+1,N(l[1])>0?N(l[1])+12:'','','']:[1,100,'','']);all();
+  const r=$('tbl').lastElementChild;if(r){const el=r.querySelector('[data-k$=",1"]');if(el){el.focus({preventScroll:true});r.scrollIntoView({block:'nearest'})}}});
+$('io').addEventListener('input',()=>{ioDirty=true;$('ioMsg').textContent=''});
+$('copy').addEventListener('click',async()=>{const io=$('io');io.value=JSON.stringify(S);ioDirty=false;
+  try{await navigator.clipboard.writeText(io.value);$('ioMsg').textContent='已複製'}
+  catch(e){io.focus();io.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}$('ioMsg').textContent=ok?'已複製':'請手動複製已選取的文字'}});
+$('imp').addEventListener('click',()=>{try{const v=JSON.parse($('io').value);if(!v||typeof v!=='object'||!Array.isArray(v.stages))throw 0;S=norm(v,true);ioDirty=false;all();$('ioMsg').textContent='已匯入'}catch(e){$('ioMsg').textContent='格式不對，請貼上完整的設定文字'}});
+$('pushFold').addEventListener('toggle',schedulePush);
+$('pGold').addEventListener('input',e=>{S.pGold=e.target.value;all()});
+$('gN').addEventListener('change',e=>{e.target.dataset.u='1';if(simR)renderGrind(simR,pushP(S))});
+$('pTarget').addEventListener('input',e=>{S.pTarget=e.target.value;all()});
+RID.forEach((id,i)=>$(id).addEventListener('input',e=>{const v=e.target.value;if(v!==''&&N(v)>=0){S.pRatL[i]=N(v);save()}}));
+$('ratFill').addEventListener('click',()=>{ratioFill();all()});
+$('aReset').addEventListener('click',()=>{S.pLv=['','','',''];aMsg('');all()});
+$('aRec').addEventListener('click',()=>{const B=budgetV();if(!B){aMsg('先填上面的「能花的喵幣」，才有推薦可以套用。');return}setLv(plans(B).rec.lv);aMsg('');all()});
+$('planOut').addEventListener('click',e=>{const b=e.target.closest('[data-apply]'),B=budgetV();if(!b||!B)return;const P=plans(B);setLv((b.dataset.apply==='c'?P.c:P.a).lv);aMsg('');all()});
+$('alloc').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;if(b.dataset.max)stepTo(k,LVMAX[k],true);else stepTo(k,manLv()[k]+N(b.dataset.d));all()});
+$('alloc').addEventListener('change',e=>{const el=e.target;if(!el.dataset.k||el.value==='')return;stepTo(el.dataset.k,N(el.value),true);el.blur();all()});
+/* ===== 模擬戰鬥動畫：用 fightT 同一套規則跑一場，記下每個動作再照時間播 ===== */
+let simR=null,lastPl=null;
+const SIM={st:null,P:null,log:[],g:0,end:0,prep:0,sp:1,pause:true,raf:0,last:0,pre:'',res:'',done:-1,n:0};
+const UNAME=['小怪1','小怪2','小怪3','王'];
+const hpF=v=>gameFmt(Math.max(0,v)).replace(/\.0(?=[KM])/,'');          /* 血條：106K、73.6K */
+const flF=v=>v>=1e3?Math.floor(v/1e3)+'K':String(Math.floor(v));        /* 浮字：10K、140K、831 */
+function simP(){const v=$('simPl').value;return lastPl&&lastPl[v]?pushP(lastPl[v].Q):pushP(S)}
+function simSync(){
+  const ok=!!simR,sel=$('simN'),pl=$('simPl');
+  ['simOne','simRun','simSkip'].forEach(id=>$(id).disabled=!ok);if(!ok)return;
+  const R=simR,lo=Math.max(1,R.reach-5),hi=Math.min(150,Math.max(R.ceil,R.reach)+5),want=Number(sel.value)||R.reach+1;
+  const v=want>=lo&&want<=hi?want:Math.min(hi,R.reach+1);
+  let h='';for(let n=lo;n<=hi;n++)h+=`<option value="${n}">第 ${n} 關${n===R.reach+1?'（推不到的第一關）':''}</option>`;
+  if(sel.dataset.h!==h){sel.innerHTML=h;sel.dataset.h=h}sel.value=String(v);
+  const pv=pl.value,ph=lastPl?(lastPl.same?'<option value="now">現在</option><option value="a">推薦點法</option>':'<option value="now">現在</option><option value="a">推薦：不點爆擊率</option><option value="c">推薦：也點爆擊率</option>'):'<option value="now">現在</option>';
+  if(pl.dataset.h!==ph){pl.innerHTML=ph;pl.dataset.h=ph}pl.value=[...pl.options].some(o=>o.value===pv)?pv:'now';
+  if(SIM.pause&&!SIM.log.length)simPreview();
+}
+function simSetup(n,P){const st=pushStage(n);
+  return `第 ${n} 關：小怪 ${hpF(st.M)}×3、王 ${hpF(st.B)}，小怪打你 ${flF(st.dm)}、王 ${flF(st.db)}。你：攻擊 ${flF(P.A)}、爆擊 ${flF(P.A*P.cdm)}（${(P.cr*100).toFixed(1).replace(/\.0$/,'')}%）、生命 ${hpF(P.HP)}。`}
+function simPreview(){if(!$('simFold').open||!simR)return;const n=Number($('simN').value),P=simP();
+  cancelAnimationFrame(SIM.raf);Object.assign(SIM,{st:pushStage(n),P,n,log:[],g:0,end:0,prep:0,pause:true,done:-1,pre:simSetup(n,P),res:''});
+  $('simSt').textContent=SIM.pre;$('simLog').tBodies[0].innerHTML='';$('simPause').disabled=true;$('simPause').textContent='暫停';simDraw()}
+/* 一場的結果文字 */
+function simRes(r,log,P){const sh=log.filter(e=>e.w==='p'),c=sh.filter(e=>e.c).length,cp=sh.length?Math.round(c/sh.length*100):0,ls=log[log.length-1],t=ls?ls.t:0;
+  const cs=`${sh.length} 槍，爆擊 ${c} 次（${cp}%）`;
+  if(r[0])return `通關：${cs}，第一槍到打死王 ${t.toFixed(1)} 秒。`;
+  if(r[2])return `第 ${sh.length} 下不夠好，放棄重來。`;
+  const hp=[...UNAME.keys()].map(i=>{const e=sh.filter(x=>x.i===i).pop();return e?e.hp:null}),bi=sh.length?sh[sh.length-1].i:0;
+  return `被打倒：第 ${t.toFixed(1)} 秒，正在打${UNAME[bi]}，${hp[3]==null?'王滿血':'王還剩 '+hpF(hp[3])}。${cs}。`}
+function simPlay(n,P,log,r,pre){
+  cancelAnimationFrame(SIM.raf);const prep=Math.min(2,pRe());
+  Object.assign(SIM,{st:pushStage(n),P,n,log,r,prep,g:-prep,end:(log.length?log[log.length-1].t:0)+0.9,pause:false,done:-1,last:0,pre,res:simRes(r,log,P),sp:Number($('simSp').value)||1});
+  $('simLog').tBodies[0].innerHTML=log.map((e,j)=>{const tm=e.t.toFixed(2);
+    if(e.w==='p')return `<tr data-j="${j}"><td>${tm}</td><td${e.c?' class="crit"':''}>你${e.c?'爆擊':'打'}${UNAME[e.i]} ${hpF(e.d)}</td><td>${UNAME[e.i]} ${hpF(e.hp)}</td></tr>`;
+    const s=e.hit.reduce((a,h)=>a+h[1],0);return `<tr data-j="${j}"><td>${tm}</td><td>${e.hit.map(h=>UNAME[h[0]]).join('、')}打你 ${hpF(s)}</td><td>你 ${hpF(e.php)}</td></tr>`}).join('');
+  $('simSt').textContent=pre;$('simPause').disabled=false;$('simPause').textContent='暫停';
+  SIM.raf=requestAnimationFrame(simTick)}
+function simTick(ts){
+  const dt=SIM.last?Math.min(0.1,(ts-SIM.last)/1000):0;SIM.last=ts;
+  if(!SIM.pause)SIM.g=Math.min(SIM.end,SIM.g+dt*SIM.sp);
+  simDraw();simMark();
+  if(SIM.g>=SIM.end){SIM.pause=true;$('simSt').textContent=SIM.pre+' '+SIM.res;$('simPause').textContent='重播';return}
+  if(!SIM.pause)SIM.raf=requestAnimationFrame(simTick)}
+/* 紀錄表：播過的行變深，目前這行標亮並捲到看得到 */
+function simMark(){const L=SIM.log;let d=-1;while(d+1<L.length&&L[d+1].t<=SIM.g+1e-9)d++;if(d===SIM.done)return;
+  const rows=$('simLog').tBodies[0].rows;for(let j=0;j<rows.length;j++){rows[j].classList.toggle('done',j<=d);rows[j].classList.toggle('cur',j===d)}
+  SIM.done=d;const r=rows[d];if(r){const box=r.closest('.simlog');box.scrollTop=Math.max(0,r.offsetTop-box.clientHeight/2)}}
+/* 戰鬥畫面：原創簡圖（小騎士、史萊姆、史萊姆王）。場景配色固定，不跟深淺色主題 */
+let simBg=null;
+function simScene(W,H,dpr){
+  if(simBg&&simBg.w===W&&simBg.h===H&&simBg.d===dpr)return simBg.c;
+  const c=document.createElement('canvas');c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+  const sky=x.createLinearGradient(0,0,0,H*.55);sky.addColorStop(0,'#7cc4ee');sky.addColorStop(1,'#ffe6c2');x.fillStyle=sky;x.fillRect(0,0,W,H);
+  x.fillStyle='rgba(255,247,214,.9)';x.beginPath();x.arc(W*.78,H*.16,H*.08,0,7);x.fill();
+  const cloud=(cx,cy,k)=>{x.fillStyle='rgba(255,255,255,.85)';x.beginPath();x.arc(cx,cy,10*k,0,7);x.arc(cx+12*k,cy-5*k,13*k,0,7);x.arc(cx+26*k,cy,10*k,0,7);x.fill()};
+  cloud(W*.12,H*.13,1);cloud(W*.5,H*.08,.8);
+  const hill=(y0,amp,col,ph)=>{x.fillStyle=col;x.beginPath();x.moveTo(0,H);for(let i=0;i<=40;i++){const X=W*i/40;x.lineTo(X,y0+Math.sin(i/40*Math.PI*2.2+ph)*amp)}x.lineTo(W,H);x.fill()};
+  hill(H*.40,H*.05,'#a9cfb0',0.6);hill(H*.47,H*.04,'#7fb58a',2.1);
+  const g=x.createLinearGradient(0,H*.5,0,H);g.addColorStop(0,'#d9b779');g.addColorStop(1,'#b98f55');x.fillStyle=g;x.fillRect(0,H*.52,W,H);
+  x.fillStyle='#6fae55';x.fillRect(0,H*.5,W,H*.035);
+  x.fillStyle='rgba(120,85,45,.25)';for(let i=0;i<26;i++){const X=(i*97.3)%W,Y=H*.6+((i*53.7)%(H*.38));x.beginPath();x.ellipse(X,Y,6,2.2,0,0,7);x.fill()}
+  simBg={w:W,h:H,d:dpr,c};return c}
+function rr(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+function simDraw(){
+  const cv=$('simCv'),W=cv.clientWidth,H=cv.clientHeight;if(!W||!SIM.st)return;const dpr=window.devicePixelRatio||1;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const x=cv.getContext('2d');x.setTransform(1,0,0,1,0,0);x.drawImage(simScene(W,H,dpr),0,0);x.setTransform(dpr,0,0,dpr,0,0);
+  const st=SIM.st,P=SIM.P,g=SIM.g,L=SIM.log,mx=[st.M,st.M,st.M,st.B],hp=mx.slice(),dieAt=[null,null,null,null];let php=P.HP,hurt=-9,shot=-9;
+  for(const e of L){if(e.t>g+1e-9)break;if(e.w==='p'){hp[e.i]=e.hp;shot=e.t;if(e.hp<=0)dieAt[e.i]=e.t}else{php=e.php;hurt=e.t}}
+  const S1=Math.min(1.25,Math.max(.8,H/250));
+  const nw=W<520,X0=nw?[.11,.40,.58,.58,.84]:[.12,.47,.63,.63,.85],U=[{x:X0[0]*W,y:.70*H,r:20*S1},{x:X0[1]*W,y:.71*H,r:15*S1},{x:X0[2]*W,y:.60*H,r:15*S1},{x:X0[3]*W,y:.88*H,r:15*S1},{x:X0[4]*W,y:.72*H,r:25*S1}];  /* 你、小怪1～3、王 */
+  const font=(w,s)=>`${w} ${s}px Fredoka,"Noto Sans TC",sans-serif`;
+  const txt=(t,X,Y,fill,size,w=700)=>{x.font=font(w,size);x.textAlign='center';x.lineJoin='round';x.lineWidth=Math.max(3,size/4);x.strokeStyle='rgba(30,20,30,.85)';x.strokeText(t,X,Y);x.fillStyle=fill;x.fillText(t,X,Y)};
+  const bar=(u,v,m,c1,c2)=>{const w=(u.r>22?84:62)*(nw?.82:1),y=u.y-u.r-12;rr(x,u.x-w/2-1.5,y-1.5,w+3,8,4);x.fillStyle='rgba(30,20,30,.75)';x.fill();
+    const f=Math.max(0,v/m);if(f>0){const gr=x.createLinearGradient(0,y,0,y+5);gr.addColorStop(0,c1);gr.addColorStop(1,c2);rr(x,u.x-w/2,y,Math.max(4,w*f),5,2.5);x.fillStyle=gr;x.fill()}
+    txt(`${hpF(v)}/${hpF(m)}`,u.x,y-4,'#fff',nw?9.5:10.5,600)};
+  const shadow=(u,k=1)=>{x.fillStyle='rgba(60,35,10,.25)';x.beginPath();x.ellipse(u.x,u.y+u.r*.92,u.r*1.05*k,u.r*.28*k,0,0,7);x.fill()};
+  const lunge=j=>{for(let q=L.length-1;q>=0;q--){const e=L[q];if(e.t>g)continue;if(g-e.t>0.18)break;if(e.w==='e'&&e.hit.some(h=>h[0]===j))return-9*Math.sin((g-e.t)/0.18*Math.PI)}return 0};
+  const flash=j=>{for(let q=L.length-1;q>=0;q--){const e=L[q];if(e.t>g)continue;if(g-e.t>0.12)break;if(e.w==='p'&&e.i===j)return 1-(g-e.t)/0.12}return 0};
+  /* 史萊姆：水滴身體、亮面、往左看的眼睛；王多一頂王冠和生氣的眉毛 */
+  const slime=(u,j,cx,cy)=>{const r=u.r,boss=j===3,sq=1+0.05*Math.sin(g*6+j*1.7);
+    const c1=boss?'#c0426b':['#8e7cf0','#6db7f2','#5fcf9a'][j],c2=boss?'#7c1f45':['#5a4bc0','#3b84c4','#2f9468'][j];
+    const gr=x.createRadialGradient(cx-r*.3,cy-r*.4,r*.2,cx,cy,r*1.2);gr.addColorStop(0,c1);gr.addColorStop(1,c2);x.fillStyle=gr;
+    x.beginPath();x.moveTo(cx-r*1.05,cy+r*.85);x.bezierCurveTo(cx-r*1.15,cy-r*.2*sq,cx-r*.45,cy-r*1.15*sq,cx,cy-r*1.1*sq);
+    x.bezierCurveTo(cx+r*.45,cy-r*1.15*sq,cx+r*1.15,cy-r*.2*sq,cx+r*1.05,cy+r*.85);x.quadraticCurveTo(cx,cy+r*1.05,cx-r*1.05,cy+r*.85);x.fill();
+    x.fillStyle='rgba(255,255,255,.45)';x.beginPath();x.ellipse(cx+r*.35,cy-r*.55,r*.18,r*.1,-.6,0,7);x.fill();
+    for(const ex of[-.45,-.05]){x.fillStyle='#fff';x.beginPath();x.ellipse(cx+ex*r,cy-r*.1,r*.17,r*.21,0,0,7);x.fill();x.fillStyle='#231a2b';x.beginPath();x.arc(cx+ex*r-r*.06,cy-r*.07,r*.09,0,7);x.fill()}
+    if(boss){x.strokeStyle='#231a2b';x.lineWidth=2.2;x.beginPath();x.moveTo(cx-r*.66,cy-r*.42);x.lineTo(cx-r*.3,cy-r*.3);x.moveTo(cx+r*.16,cy-r*.3);x.lineTo(cx-r*.16,cy-r*.42);x.stroke();
+      x.fillStyle='#f5c542';x.strokeStyle='#a8791c';x.lineWidth=1.5;const y0=cy-r*1.02;x.beginPath();x.moveTo(cx-r*.42,y0);x.lineTo(cx-r*.5,y0-r*.5);x.lineTo(cx-r*.22,y0-r*.25);x.lineTo(cx,y0-r*.6);x.lineTo(cx+r*.22,y0-r*.25);x.lineTo(cx+r*.5,y0-r*.5);x.lineTo(cx+r*.42,y0);x.closePath();x.fill();x.stroke()}
+    x.strokeStyle='#231a2b';x.lineWidth=1.6;x.beginPath();x.arc(cx-r*.25,cy+r*.32,r*.16,boss?3.6:0.3,boss?5.8:2.8);x.stroke()};
+  for(const j of[2,0,1,3].sort((a,b)=>U[a+1].y-U[b+1].y)){const u=U[j+1];
+    if(hp[j]<=0){const a=g-dieAt[j];if(a<0.45){x.globalAlpha=1-a/0.45;x.fillStyle='#fff';for(let q=0;q<7;q++){const an=q/7*6.28,d=u.r*(0.3+a*3);x.beginPath();x.arc(u.x+Math.cos(an)*d,u.y+Math.sin(an)*d*.7,u.r*.35*(1-a/0.45)+2,0,7);x.fill()}x.globalAlpha=1}continue}
+    shadow(u);const cx=u.x+lunge(j);slime(u,j,cx,u.y);const f=flash(j);
+    if(f>0){x.globalAlpha=.6*f;x.fillStyle='#fff';x.beginPath();x.arc(cx,u.y,u.r*1.05,0,7);x.fill();x.globalAlpha=1}
+    bar(u,hp[j],mx[j],'#ff6b6b','#c92a3a')}
+  /* 你：拿弩的小騎士；開槍往後縮一下，被打時閃紅抖動 */
+  const pu=U[0],hr=g-hurt,sk=hr>=0&&hr<0.15?Math.sin(hr*90)*2.5:0,rc=g-shot>=0&&g-shot<0.1?-3*(1-(g-shot)/0.1):0,px=pu.x+sk+rc,py=pu.y,r=pu.r;
+  shadow(pu);
+  x.fillStyle='#3d6fb6';rr(x,px-r*.7,py-r*.1,r*1.4,r*1.05,r*.35);x.fill();
+  x.fillStyle='#ffe0bd';x.beginPath();x.arc(px,py-r*.45,r*.62,0,7);x.fill();
+  x.fillStyle='#c9d3e3';x.beginPath();x.arc(px,py-r*.6,r*.68,Math.PI*1.02,Math.PI*1.98);x.lineTo(px+r*.68,py-r*.5);x.lineTo(px-r*.68,py-r*.5);x.fill();
+  x.fillStyle='#e0473f';x.beginPath();x.ellipse(px-r*.1,py-r*1.32,r*.42,r*.16,-.3,0,7);x.fill();
+  x.fillStyle='#231a2b';x.beginPath();x.arc(px+r*.15,py-r*.38,r*.08,0,7);x.arc(px+r*.42,py-r*.38,r*.08,0,7);x.fill();
+  x.strokeStyle='#7a4a24';x.lineWidth=3;x.beginPath();x.moveTo(px+r*.2,py+r*.25);x.lineTo(px+r*1.25,py+r*.25);x.stroke();
+  x.lineWidth=2;x.beginPath();x.arc(px+r*1.0,py+r*.25,r*.55,-1.2,1.2);x.stroke();
+  if(hr>=0&&hr<0.15){x.globalAlpha=.45*(1-hr/0.15);x.fillStyle='#ff3b3b';x.beginPath();x.arc(px,py-r*.2,r*1.15,0,7);x.fill();x.globalAlpha=1}
+  bar(pu,php,P.HP,'#7ee081','#2f9e44');
+  /* 子彈：開槍前 0.15 秒飛出、剛好在出手時間打到；爆擊比較大、有爆開的光圈 */
+  for(const e of L){if(e.t>g+0.16)break;if(e.w!=='p')continue;const a=g-e.t,u=U[e.i+1];
+    if(a<0&&a>-0.15){const k=1+a/0.15,X=pu.x+r*1.3+(u.x-u.r-pu.x-r*1.3)*k,Y=pu.y+r*.25+(u.y-pu.y-r*.25)*k-Math.sin(k*Math.PI)*8;
+      const R=e.c?6:4,gl=x.createRadialGradient(X,Y,0,X,Y,R*2.4);gl.addColorStop(0,e.c?'#fff3b0':'#ffffff');gl.addColorStop(.4,e.c?'#ff8a2a':'#ffd166');gl.addColorStop(1,'rgba(255,140,40,0)');
+      x.fillStyle=gl;x.beginPath();x.arc(X,Y,R*2.4,0,7);x.fill()}
+    else if(a>=0&&a<0.2&&e.c){x.globalAlpha=1-a/0.2;x.strokeStyle='#ffb02e';x.lineWidth=3;x.beginPath();x.arc(u.x,u.y,u.r*(0.6+a*5),0,7);x.stroke();
+      x.fillStyle='#fff3b0';for(let q=0;q<8;q++){const an=q/8*6.28+.3;x.beginPath();x.moveTo(u.x,u.y);x.lineTo(u.x+Math.cos(an-.12)*u.r*(1+a*4),u.y+Math.sin(an-.12)*u.r*(1+a*4));x.lineTo(u.x+Math.cos(an+.12)*u.r*(1+a*4),u.y+Math.sin(an+.12)*u.r*(1+a*4));x.fill()}x.globalAlpha=1}}
+  /* 浮字：打出去的往上飄（爆擊大字橘紅、先放大再縮），怪打你的紅字在你右上 */
+  for(const e of L){if(e.t>g+1e-9)break;const a=g-e.t;if(a>0.85)continue;x.globalAlpha=a<0.6?1:1-(a-0.6)/0.25;
+    if(e.w==='p'){const u=U[e.i+1],pop=e.c?1+Math.max(0,0.35-a*2.5):1;txt(flF(e.d),u.x+(e.c?5:0),u.y-u.r-26-a*28,e.c?'#ff7a2a':'#fff',(e.c?18:13)*pop)}
+    else e.hit.forEach((h,q)=>txt(flF(h[1]),pu.x+r+16+(q%2)*28,pu.y-r*.4+Math.floor(q/2)*15-a*24,'#ff5a5a',12));
+    x.globalAlpha=1}
+  /* 準備、結束橫幅與時間 */
+  const band=(t,col)=>{x.fillStyle='rgba(30,20,30,.72)';x.fillRect(0,H*.2,W,H*.2);txt(t,W/2,H*.2+H*.13,col,24)};
+  if(L.length&&g<0)band(`第 ${SIM.n} 關`,'#fff');
+  if(L.length&&g>=SIM.end)band(SIM.r[0]?'通關！':SIM.r[2]?'重來':'失敗…',SIM.r[0]?'#ffd43b':'#ff6b6b');
+  if(L.length){x.textAlign='left';x.font=font(600,12);x.lineWidth=3;x.strokeStyle='rgba(30,20,30,.8)';const tt=g<0?`準備 ${(-g).toFixed(1)} 秒`:`第一槍後 ${g.toFixed(2)} 秒`;x.strokeText(tt,10,H-10);x.fillStyle='#fff';x.fillText(tt,10,H-10)}
+}
+function simOne(){const n=Number($('simN').value),P=simP(),log=[],r=fightT(pushStage(n),P,rng32(Math.random()*2**31|0),Infinity,log);
+  simPlay(n,P,log,r,simSetup(n,P)+' 打一場，中途不重來。')}
+/* 照通關率表挑好的重來打法一直刷（最多刷 2 秒的計算量），算開打幾次、遊戲時間多久，最後播過的那一場 */
+function simRun(){const n=Number($('simN').value),P=simP(),st=pushStage(n),p=winRate(n,P),c=clearTime(n,P,p),k=c&&c.k||Infinity,nc=c&&c.nc||0;
+  const re=pRe(),s0=Math.random()*2**31|0,T0=performance.now();
+  let tries=0,fin=0,t=0,seed=s0,r=null;
+  while(tries<200000&&performance.now()-T0<2000){seed=s0+tries*0x9E3779B9|0;r=fightT(st,P,rng32(seed),k,null,nc);tries++;if(!r[2])fin++;t+=r[1]*SHOT+(r[0]?0:re);if(r[0])break}
+  const log=[];r=fightT(st,P,rng32(seed),k,log,nc);
+  const kk=ruleTx(c||{}),avg=c?`這關平均 ${fmtT(c.E)}，`:'';
+  const head=r[0]?`刷到第 ${tries.toLocaleString()} 次過了（${kk}）：其中 ${fin.toLocaleString()} 場打完，遊戲時間 ${fmtT(t)}。${avg}下面播的是過的那一場。`
+    :`刷了 ${tries.toLocaleString()} 次（遊戲時間 ${fmtT(t)}）還沒過，先停在這裡。下面播的是最後一場。`;
+  simPlay(n,P,log,r,simSetup(n,P)+' '+head)}
+$('simFold').addEventListener('toggle',()=>{if($('simFold').open){simSync();if(!SIM.log.length)simPreview();else simDraw()}});
+$('simN').addEventListener('change',simPreview);$('simPl').addEventListener('change',simPreview);
+$('simSp').addEventListener('change',e=>{SIM.sp=Number(e.target.value)||1});
+$('simOne').addEventListener('click',simOne);$('simRun').addEventListener('click',simRun);
+$('simSkip').addEventListener('click',()=>{if(!SIM.log.length)simOne();SIM.g=SIM.end;SIM.pause=true;cancelAnimationFrame(SIM.raf);simTick(performance.now())});
+$('simPause').addEventListener('click',()=>{if(!SIM.log.length)return;if(SIM.g>=SIM.end){SIM.g=-SIM.prep;SIM.done=-1;SIM.pause=false;$('simSt').textContent=SIM.pre}else SIM.pause=!SIM.pause;$('simPause').textContent=SIM.pause?'繼續':'暫停';if(!SIM.pause){SIM.last=0;cancelAnimationFrame(SIM.raf);SIM.raf=requestAnimationFrame(simTick)}});
+$('simLog').addEventListener('click',e=>{const tr=e.target.closest('tr[data-j]');if(!tr)return;cancelAnimationFrame(SIM.raf);SIM.g=SIM.log[Number(tr.dataset.j)].t;SIM.pause=true;
+  $('simPause').textContent='繼續';$('simSt').textContent=SIM.pre;simDraw();simMark()});
+window.addEventListener('resize',()=>{if($('simFold').open)simDraw()});
+/* ===== 第三版：貓條怎麼用（數值與機率來自遊戲截圖，見 v3-data/） =====
+   裝備 20 階：破舊、一般、強化、特殊、魔導各 I～IV；戰車數值＝同階大砲 ×4，百分比相同。5 張合成 1 張下一階。 */
+const EQA=[25,50,75,100,300,500,700,1000,1500,2000,2500,3000,4000,5000,6000,7000,8500,10000,11500,13000],EQP=[0,0,0,0,0,0,0,0,0,0,0,0,10,15,20,30,50,75,120,200];
+const EQT=['破舊','一般','強化','特殊','魔導'],EQK=['大砲','戰車'],EQF=[['eqA','eqAp',1],['eqH','eqHp',4]];
+const eqName=(t,i)=>i<0?'目前的'+EQK[t]:EQT[i>>2]+EQK[t]+' '+['I','II','III','IV'][i&3];
+const eqIdx=t=>{const[a,b,m]=EQF[t];return EQA.findIndex((v,i)=>v*m===N(S[a])&&EQP[i]===N(S[b]))};
+const eqPut=(Q,t,i)=>{const[a,b,m]=EQF[t];return i<0?Q:{...Q,[a]:EQA[i]*m,[b]:EQP[i]}};
+/* 召喚機率表：Lv.1～4 各一張（不足 9 格補 0）；Lv.5 起每升一級整排往上移一階。第一張是第 sumBase 階（0 起算） */
+const SUM1=[[68,15,10,5,1.5,.5,0,0,0],[60.85,18,12,6,2,.75,.4,0,0],[53.1,20,15,7,3,1,.6,.3,0],[52.6,25,15,4,2,.8,.4,.2,0]],SUM=[[50.7,25,15,5,2.5,1,.5,.25,.05],[51.88,25,15,5,2,.75,.3,.05,.02],[52.37,25,15,5,2,.5,.1,.02,.01]],SMAX=15;
+const sumTab=L=>L<5?SUM1[L-1]:SUM[L<8?0:L<12?1:2],sumBase=L=>L<4?0:L<5?1:L-4;
+/* 抽一次平均值多少（換算成最低一階幾張，5 張合 1 張），用來算升級後抽 1 次抵以前幾次 */
+const sumVal=L=>sumTab(L).reduce((a,p,i)=>a+p*5**(sumBase(L)+i),0);
+const NEED={1:100,2:300,3:400,4:600,5:800,6:1000,7:1500,8:2000};   /* 該級升下一級要抽幾次；2、3、5 有截圖，其他是使用者 2026-12-14 提供，9 以後還不知道 */
+/* 抽 n 次跑很多輪：抽完最高那張的分布、召喚到幾級。下一級要幾次還不知道時就停在那一級 */
+function simDraw3(t,n){
+  const L0=S.sLv[t],key=JSON.stringify([t,n,L0,S.sXp[t],S.sNeed[t],S.inv[t]]);if(tkMemo.has(key))return tkMemo.get(key);if(tkMemo.size>60)tkMemo.clear();
+  const seg=[];let L=L0,left=n,xp=S.sXp[t],need=S.sNeed[t]||NEED[L]||0,stop=false;
+  while(left>0){const room=L<SMAX&&need>0?Math.max(0,need-xp):Infinity,d=Math.min(left,room);if(d>0)seg.push([L,d]);left-=d;if(room===Infinity){if(L<SMAX)stop=true;xp+=d;break}
+    if(d===room){L++;xp=0;need=NEED[L]||0}else xp+=d}
+  const runs=Math.max(300,Math.min(2000,Math.round(4e6/Math.max(1,n)))),rnd=rng32(20261212+t),cnt=new Map();
+  const cum=seg.map(([l,d])=>{let a=0;return[sumBase(l),d,sumTab(l).map(p=>a+=p)]});
+  for(let r=0;r<runs;r++){const c=S.inv[t].slice();
+    for(const[b,d,cs]of cum)for(let i=0;i<d;i++){const u=rnd()*cs[8];let j=0;while(j<8&&u>=cs[j])j++;c[b+j]++}
+    for(let i=0;i<19;i++){c[i+1]+=Math.floor(c[i]/5);c[i]%=5}
+    let top=-1;for(let i=19;i>=0;i--)if(c[i]>0){top=i;break}
+    cnt.set(top,(cnt.get(top)||0)+1)}
+  const out={d:[...cnt].map(([i,c])=>[i,c/runs]).sort((a,b)=>a[0]-b[0]),L,xp,need,stop};tkMemo.set(key,out);return out}
+const tkMemo=new Map();
+/* 目前裝的比較好就不換。自訂數值沒有階級，用戰鬥數值比 */
+function eqBest(t,i){if(i<0)return -1;const f=t?hpOf:atkOf;return f(eqPut(S,t,i))>f(S)?i:-1}
+function eqDist(t,n){const m=new Map();for(const[i,p]of simDraw3(t,n).d){const b=eqBest(t,i);m.set(b,(m.get(b)||0)+p)}return[...m].sort((a,b)=>a[0]-b[0])}
+/* 到結算那天：換上抽到的裝備 (i,j)，把 B 喵幣照推薦點法點完，看能推到第幾關。
+   s＝能推到＋離下一關多近（下一關通關率 ÷ 0.5%） */
+const tkEv=new Map();
+function tkEval(i,j,B){
+  const S0=S;S=eqPut(eqPut(S,0,i),1,j);
+  try{const key=JSON.stringify([Math.floor(B),S.atk,S.hp,S.cr,S.cd,S.eqA,S.eqAp,S.eqH,S.eqHp,S.pR,S.pGrow,S.pHJ,S.pAGrow,S.pAJ,S.stages]);if(tkEv.has(key))return tkEv.get(key);if(tkEv.size>400)tkEv.clear();
+    const b=planBuild(B,true,true),o={lv:b.lv,reach:b.n,s:b.s,idle:idleOf(b.Q).r};tkEv.set(key,o);return o}
+  finally{S=S0}}
+/* L＝[大砲, 戰車, 機率] 的清單，合起來看。reach＝至少有一半機會推到的關 */
+function tkMix(L,B){const w=L.reduce((a,x)=>a+x[2],0),r=new Map();let s=0,idle=0;
+  for(const[i,j,q]of L){const e=tkEval(i,j,B),p=q/w;s+=p*e.s;idle+=p*e.idle;r.set(e.reach,(r.get(e.reach)||0)+p)}
+  const dist=[...r].sort((a,b)=>b[0]-a[0]);let a=0,md=dist[0][0];for(const[n,p]of dist){a+=p;if(a>=0.5-1e-9){md=n;break}}
+  /* 卡片上列的點法：推到 md 的裝備裡，機率最大的那組 */
+  const t=L.filter(x=>tkEval(x[0],x[1],B).reach===md).reduce((a,b)=>b[2]>a[2]?b:a);
+  return{s,idle,md,reach:dist,top:{i:t[0],j:t[1],lv:tkEval(t[0],t[1],B).lv}}}
+/* 到結算時總共有多少：貓條＝手上＋每天×天數；廣告＝每天大砲、戰車各 50 抽。
+   喵幣＝手上＋掛機：一天一天算，前面賺的先照推薦點法點掉，後面的收益跟著變；rE＝最後那段的每小時收益（貓條最後才換喵幣，用這個算） */
+function tkBud(){const d=N(S.tkDay)+N(S.tkHr)/24,pg=parseGold(S.pGold),g=pg?pg.v:0,r=idleOf(S).r;let e=0,rE=r;
+  for(let t=0;t<d-1e-9;t++){if(t)rE=tkEval(-1,-1,g+e).idle;e+=Math.min(1,d-t)*24*rE}
+  return{d,r,rE,t:Math.floor(N(S.tk)+N(S.tkD)*d+1e-6),g,e,ad:Math.floor(d+1e-9)*50}}
+const TK_TIE=0.3,TK_SAME=0.1;   /* 差不到 0.3 關就優先抽卡（召喚等級會留著）；差不到 0.1 關算一樣遠，挑掛機賺比較多的 */
+/* 一步一步算（每算完一組裝備就停一下），畫面才不會卡住。回傳 {o:各種用法, b0:貓條都不用} */
+function*tkGen(){
+  const{t,g,e,rE,ad}=tkBud(),B=g+e,dr=x=>Math.floor(x/50)*5,c=Math.floor(t/5000),o=[];
+  const mk=(id,name,u,tA,tH)=>{const pA=dr(tA),pH=dr(tH),nA=pA+ad,nH=pH+ad,dA=nA?eqDist(0,nA):[[-1,1]],dH=nH?eqDist(1,nH):[[-1,1]],L=[];
+    for(const[i,p]of dA)for(const[j,q]of dH)if(p*q>0.004)L.push([i,j,p*q]);
+    return{id,name,L,dA:nA?dA:null,dH:nH?dH:null,nA,nH,c:u*3*rE,u,pA,pH,left:t-u*5000-(pA+pH)*10}};
+  const b0=mk('none','貓條都不用',0,0,0);
+  if(c>0)o.push(mk('coin','全部換喵幣',c,0,0));
+  if(t>=50){o.push(mk('A','全部抽大砲',0,t,0),mk('H','全部抽戰車',0,0,t));if(t>=100)o.push(mk('AH','大砲、戰車各抽一半',0,t-dr(t/2)*10,dr(t/2)*10))}
+  /* 混著用：換幾組喵幣 × 其他拿去抽什麼。先用最可能抽到的裝備粗比，最好的兩種再仔細算 */
+  let mix=[];
+  if(c>0)for(const u of new Set([c,Math.ceil(c*2/3),Math.ceil(c/3)])){const m=t-u*5000,h=dr(m/2)*10,nm=`${fmt(u*5000)} 貓條換喵幣，其他`;if(m<50)continue;
+    mix.push(mk('cA',nm+'抽大砲',u,m,0),mk('cH',nm+'抽戰車',u,0,m));if(h>=50)mix.push(mk('cAH',nm+'兩種都抽',u,m-h,h))}
+  if(mix.length>2){for(const x of mix){const q=x.L.reduce((a,b)=>b[2]>a[2]?b:a),v=tkEval(q[0],q[1],B+x.c);x.q=v.s+v.idle*1e-9;yield 0}mix=mix.sort((a,b)=>b.q-a.q).slice(0,2)}
+  const run=[b0,...o,...mix],tot=run.reduce((a,x)=>a+x.L.length,0);let k=0;
+  for(const x of run){for(const[i,j]of x.L){tkEval(i,j,B+x.c);yield++k/tot}Object.assign(x,tkMix(x.L,B+x.c))}
+  const far=(a,b)=>b.s>a.s+1e-9||(Math.abs(b.s-a.s)<=1e-9&&b.idle>a.idle)?b:a;
+  if(mix.length)o.push(mix.reduce(far));
+  const ok=o;
+  if(ok.length){const top=ok.reduce(far),nr=ok.filter(x=>top.s-x.s<TK_TIE),M=Math.max(...nr.map(x=>x.md)),near=nr.filter(x=>x.md===M),cards=near.filter(x=>x.id!=='coin'),pool=cards.length?cards:near,m2=Math.max(...pool.map(x=>x.s));
+    const w=pool.filter(x=>m2-x.s<TK_SAME).reduce((a,b)=>b.idle>a.idle?b:a);w.rec=true;
+    const r2=ok.filter(x=>x!==w&&x.md===w.md&&x.idle<w.idle),lo=r2.length?Math.min(...r2.map(x=>x.idle)):0;
+    w.why=top!==w&&top.id==='coin'?'和全部換喵幣推得差不多遠，但抽卡的召喚等級會一直留著。':r2.length&&w.idle-lo>=1000?'推得一樣遠的用法裡，這種掛機賺最多。':''}
+  return{o,b0}}
+function tkOptions(){const g=tkGen();let v;do v=g.next();while(!v.done);return Object.assign(v.value.o,{b0:v.value.b0})}
+const pc=p=>p>0.995?'幾乎一定':p<0.01?'不到 1%':Math.round(p*100)+'%';
+/* 每種用法的細節 */
+function tkBody(x,w){
+  const li=[],T=N(S.tk),later=w.t>T;
+  if(x.u)li.push(`換 ${fmt(x.u*5000)} 貓條，多 ${gameFmt(x.c)} 喵幣。結算前再換就好，掛機收益越高換到越多`);
+  /* 只有看廣告免費抽的那種不列 */
+  [[x.dA,x.nA,0,x.pA],[x.dH,x.nH,1,x.pH]].forEach(([d,n,t,own])=>{if(!d||!own)return;const r=simDraw3(t,n),L=S.sLv[t];
+    li.push(`抽${EQK[t]} ${fmt(n)} 次${w.ad?`（含看廣告 ${w.ad} 次）`:''}：`+d.slice().reverse().map(([i,p])=>i<0?`${pc(p)} 沒有更好的`:`${pc(p)} 換上${eqName(t,i)}`).join('，'));
+    const q=r.L<SMAX?Math.round(sumVal(r.L+1)/sumVal(r.L)*10)/10:0,nx=q?`。${r.need?`再抽 ${fmt(r.need-r.xp)} 次`:''}升到 Lv.${r.L+1} 後，抽 1 次大約抵現在 ${q} 次`:'';
+    li.push((r.L>L?`召喚${EQK[t]}升到 Lv.${r.L}`:`召喚${EQK[t]}還是 Lv.${r.L}`)+(r.L>=SMAX?'（最高）':nx)+(r.stop?'。再上去要幾抽還沒有資料，先當作停在這級，實際可能更好':''))});
+  if(x.left>=50)li.push(`剩 ${fmt(x.left)} 貓條`);
+  const L0=lvOf(),lv=x.top.lv,ups=MK.filter(k=>lv[k]>L0[k]),eq=[x.top.i,x.top.j].map((i,t)=>i<0?'':eqName(t,i)).filter(Boolean).join('、'),cost=ups.reduce((a,k)=>a+costTo(k,L0[k],lv[k]),0);
+  const pts=`<div class="tkp"><p class="pt2">結算前能力值點到${eq?`<small>　換上${eq}後</small>`:''}</p>`+(ups.length?`<dl>${MK.map(k=>`<div class="${lv[k]>L0[k]?'up':''}"><dt>${MNAME[k]}</dt><dd>${lv[k]>L0[k]?`Lv.${L0[k]} → <b>Lv.${lv[k]}</b>`:`Lv.${L0[k]} 不用點`}</dd></div>`).join('')}</dl><p class="hint">共花 ${gameFmt(cost)} 喵幣${w.e>0?'，掛機邊賺邊點':''}</p>`:'<p class="hint">喵幣不夠點，先不用點</p>')+'</div>';
+  const ds=x.reach.filter(r=>r[1]>=0.01),ch=ds.length>1?ds.map(([n,p])=>`${pc(p)} 推到第 ${n} 關`).join('，'):'';
+  return(ch?`<p class="pm">${ch}</p>`:'')+(x.why?`<p class="pm">${x.why}</p>`:'')+
+    (x.rec&&later&&x.pA+x.pH>0?`<p class="pm"><b>現在</b>：${x.u?'拿到的貓條先抽卡，抽滿下面的次數，剩下的留到結算前換喵幣':(T>=50?`手上的 ${fmt(T)} 貓條先抽，`:'')+'之後拿到的照樣抽'}。</p>`:'')+`<ul>${li.map(v=>`<li>${v}</li>`).join('')}</ul>${pts}`}
+function tkCard(x,w){
+  if(x.rec)return`<div class="pcard rec"><p class="pt">${x.name}<span class="tag">推薦</span></p><div class="kp k2"><div class="main-k"><span>結算時能推到</span><strong>${stg(x.md)}</strong></div><div><span>之後掛機每小時</span><strong>${K(x.idle)}</strong></div></div>${tkBody(x,w)}</div>`;
+  return`<details class="pcard tko"><summary><b>${x.name}</b><span>${stg(x.md)}<small>每小時 ${K(x.idle)}</small></span></summary>${tkBody(x,w)}</details>`}
+const tkSample=()=>['atk','hp','cr','cd','eqA','eqH'].every(k=>N(S[k])===N(DEF[k]));
+let tkRun=0;
+function renderTk(){
+  if(!$('tkFold').open)return;const out=$('tkOut'),id=++tkRun,say=h=>{out.classList.remove('busy');setH(out,h)};
+  if(S.tkDay===''&&S.tkHr==='')return say('先填離週結算還有多久。時間會影響推薦：掛機賺的喵幣越多，貓條換喵幣就越不划算。');
+  if(!(atkOf(S)>0)||!(hpOf(S)>0))return say('先在上面填攻擊力和生命值。');
+  if(String(S.pGold).trim()&&!parseGold(S.pGold))return say('<span class="bad">看不懂手上的喵幣，請填 45M 或 800K 這類寫法。</span>');
+  const w=tkBud();if(w.t<50)return say('填手上有多少貓條，或每天大約拿到多少。');
+  const g=tkGen(),paint=({o,b0})=>{
+    const ok=o,rec=ok.find(x=>x.rec);
+    say((tkSample()?'<p class="pm"><span class="bad">上面的角色和裝備還是範例，先改成你的再看。</span></p>':'')+
+      `<p class="pt2">到結算共有 ${fmt(w.t)} 貓條、${gameFmt(w.g+w.e)} 喵幣<small>　掛機 ${[Math.floor(w.d)?Math.floor(w.d)+' 天':'',Math.round(w.d%1*24)?Math.round(w.d%1*24)+' 小時':''].filter(Boolean).join(' ')||'0 小時'}賺 ${gameFmt(w.e)}（邊賺邊點能力值）${w.g?`，加上手上的 ${gameFmt(w.g)}`:''}</small></p><p class="pt2">貓條都不用：能推到${stg(b0.md)}</p>`+
+      (w.t>=50&&w.t<5000?`<p class="hint">換喵幣最少要 5,000 貓條，到結算還差 ${fmt(5000-w.t)}。</p>`:'')+
+      (rec?`<div class="tkl">${tkCard(rec,w)}${ok.length>1?`<p class="pt2">其他用法<small>　點開看細節</small></p>`:''}${ok.filter(x=>x!==rec).sort((a,b)=>b.s-a.s).map(x=>tkCard(x,w)).join('')}</div>`:'')+
+      `<span class="hint">每一種都先把喵幣照推薦點法點完再比。推得最遠的推薦；差不到 0.3 關就優先抽卡，因為召喚等級會留著；一樣遠的挑掛機賺最多的。關卡寫的是至少有一半機會推到的那一關。抽完請把裝備和喵幣改成實際的再看一次。第 55 關以後的怪是照前面的規律往後算。每天看廣告的免費召喚（大砲、戰車各 50 次）已經算進去。</span>`)};
+  const step=()=>{if(id!==tkRun)return;const t0=performance.now();let v;do v=g.next();while(!v.done&&performance.now()-t0<40);
+    if(v.done){tkProg('');paint(v.value)}else{tkProg(`計算中 ${Math.round(v.value*100)}%`);setTimeout(step,0)}};step()}
+const tkProg=s=>{const e=$('tkProg');setT(e,s);e.hidden=!s};
+/* 停下 0.4 秒才開始算；中途又改數字就把舊的丟掉 */
+let tkT=0;function scheduleTk(){clearTimeout(tkT);tkRun++;if(!$('tkFold').open)return;$('tkOut').classList.add('busy');tkProg('計算中…');tkT=setTimeout(()=>{tkProg('');renderTk()},400)}
+/* ===== 養成規劃：到結算前每天怎麼點 =====
+   先用到結算為止的總喵幣算出最後的推關配置 F，再從現在起一次一次買：只買 F 以內的等級，會多賺喵幣的先買（生命解鎖更高的關也算），買不到更多收益了才補齊生命。
+   前面買的最後都用得到，所以推得和直接照 F 點一樣遠，中間多賺的是白賺的。 */
+const WK_EFF=.85,WK_PASS=.05;   /* 一天算 20.4 小時掛機；單場 5% 以上的關當作隨時過得了 */
+function wkCtx(){
+  const L0=lvOf(),week=S.wkM==='w',D=week?(S.tkDay===''&&S.tkHr===''?7:N(S.tkDay)+N(S.tkHr)/24):N(S.wkAll),open=!week&&S.wkAll==='';
+  const pg=parseGold(S.pGold),g=pg?pg.v:0,H=D>=2?D-.5:D,n=Math.ceil(D-1e-9),st=Math.max(1,Math.ceil(n/14)),days=[];
+  for(let d=st;d<H-1e-9;d+=st)days.push(d);if(H>0)days.push(H);
+  /* 第 55 關以後沒有喵幣資料，照每關 ×1.04 往後推 */
+  const X=stages().filter(x=>hpOK(x)&&x.g>0),top=X.length?X.reduce((a,b)=>b.s>a.s?b:a):null;
+  if(top)for(let s=top.s+1;s<=Math.min(150,top.s+40);s++){const q=pushStage(s);X.push({s,g:Math.round(top.g/4*1.04**(s-top.s))*4,b:q.B,m:q.M})}
+  const mx=N(S.pMax)>0?N(S.pMax):pushReach(pushP(S)).reach;
+  /* 能掛到第幾關：過了的，加上現在單場 5% 以上的 */
+  const lim=lv=>{const P=pushP(lvStats(lv));let k=mx;while(k<150&&winRate(k+1,P)>=WK_PASS)k++;return k};
+  const memo=new Map();
+  const idle=(lv,lm)=>{const key=lv.atk+','+lv.cr+','+lv.cd+','+lm;let o=memo.get(key);if(o)return o;
+    const P=eff(lvStats(lv)),a=N(P.atk),c=Math.min(1,Math.max(0,N(P.cr)/100)),m=mult(P);
+    /* 先粗估每關幾下，只仔細算最有機會的 6 關 */
+    const h=v=>{if(v<=a)return 1;const k=Math.ceil(v/a),j=Math.ceil(v/(a*m));return j===1?(c>0?(1-(1-c)**k)/c:k):Math.min(k,j/Math.max(c,1e-3))};
+    const T=X.filter(x=>x.s<=lm).map(x=>({x,e:x.g/(.5+3*h(x.m)+h(x.b))})).sort((p,q)=>q.e-p.e).slice(0,6);
+    o={s:0,r:0};for(const{x}of T){const r=rate(x,P);if(r>o.r)o={s:x.s,r}}memo.set(key,o);return o};
+  return{L0,week,open,D,H,g,days,mx,lim,idle,MAX:{atk:PCN.atk,hp:L0.hp,cr:LVMAX.cr,cd:PCN.cd}}}
+const wkCost=(a,b)=>MK.reduce((s,k)=>s+pcost(k,a[k],b[k]),0);
+/* 花 B 喵幣、不超過 F，每小時收益最高的點法；同樣收益就少花一點 */
+function wkBest(c,A,F,B,lm){
+  const cr1=Math.min(F.cr,lvFor('cr',A.cr,B)),cd1=Math.min(F.cd,lvFor('cd',A.cd,B)),r0=c.idle(A,lm).r,seen=new Map();
+  const ev=(cr,cd)=>{cr=Math.round(Math.min(cr1,Math.max(A.cr,cr)));cd=Math.round(Math.min(cd1,Math.max(A.cd,cd)));const key=cr+','+cd;let o=seen.get(key);if(o)return o;
+    const R=B-pcost('cr',A.cr,cr)-pcost('cd',A.cd,cd);o=R<0?{r:-1}:(lv=>({r:c.idle(lv,lm).r,lv}))({atk:Math.min(F.atk,lvFor('atk',A.atk,R)),hp:A.hp,cr,cd});seen.set(key,o);return o};
+  let b=ev(A.cr,A.cd),sc=(cr1-A.cr)/8,sd=(cd1-A.cd)/8;
+  for(let i=0;i<=8;i++)for(let j=0;j<=8;j++){const o=ev(A.cr+sc*i,A.cd+sd*j);if(o.r>b.r)b=o}
+  while(sc>.6||sd>.6){sc/=2;sd/=2;const{cr,cd}=b.lv;for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const o=ev(cr+sc*i,cd+sd*j);if(o.r>b.r)b=o}}
+  if(!(b.r>r0*1.001))return{lv:A,r:r0};
+  const lv={...b.lv};for(const k of['atk','cr','cd'])for(let d=lv[k]-A[k];d>=1;d=Math.floor(d/2))if(lv[k]-d>=A[k]&&c.idle({...lv,[k]:lv[k]-d},lm).r>=b.r*.9995)lv[k]-=d;
+  return{lv,r:c.idle(lv,lm).r}}
+/* 照 F 走一遍：回傳每次點到幾級、賺了多少。F＝null 時只看收益（不知道期限） */
+function*wkRun(c,F){
+  const cap=F||c.MAX;let A={...c.L0},have=c.g,got=0,t=0,sw=0;const rows=[];
+  const T=[0,...c.days];
+  for(let i=0;i<T.length;i++){
+    const d=T[i],r=c.idle(A,c.lim(A)).r,inc=(d-t)*24*WK_EFF*r;have+=inc;got+=inc;t=d;
+    const last=F&&i===T.length-1,B0=A,lm=c.lim(A);let lv=A,left=have;
+    if(!last){let b=wkBest(c,A,cap,have,lm);b={lv:b.lv,r:c.idle(b.lv,c.lim(b.lv)).r};
+      /* 生命也能多賺：可掛的關被生命卡住時，先補一段生命再點收益 */
+      if(F&&F.hp>A.hp)for(const f of[.25,.5,.75,1]){const hp=Math.round(A.hp+f*(F.hp-A.hp)),B=have-pcost('hp',A.hp,hp);if(B<0)break;
+        const H={...A,hp},q=wkBest(c,H,cap,B,c.lim(H)).lv,r=c.idle(q,c.lim(q)).r;if(r>b.r*1.001)b={lv:q,r}}
+      lv=b.lv;left=have-wkCost(A,lv)}
+    /* 收益點不動了（錢再多也一樣，或最後一次）：照 F 補生命，再補其他的。只是現在錢不夠的話先存著 */
+    if(F&&(last||lv===A&&wkBest(c,A,F,wkCost(A,F),lm).lv===A))for(const k of['hp','atk','cd','cr']){const to=Math.max(lv[k],Math.min(F[k],lvFor(k,lv[k],left)));if(to>lv[k]){left-=pcost(k,lv[k],to);lv={...lv,[k]:to}}}
+    if(lv.hp>B0.hp&&!sw)sw=d||-1;
+    const cost=have-left,l2=c.lim(lv),x=c.idle(lv,l2);have=left;A=lv;
+    rows.push({d,lv,cost,left,have:c.g+got,st:x.s,r:x.r,lim:l2});yield 0}
+  return{rows,tot:c.g+got,sw}}
+function*wkGen(){
+  const c=wkCtx(),r0=c.idle(c.L0,c.lim(c.L0));
+  if(c.open){const o=yield*wkRun({...c,days:[]},null);return{...o,c,r0:r0.r,s0:r0.s}}
+  let tot=c.g+r0.r*24*WK_EFF*c.H,o=null,best=null;
+  for(let i=0;i<6;i++){const F=planBuild(tot,true,true).lv;yield 0;o=yield*wkRun(c,F);const ok=wkCost(c.L0,F)<=o.tot+1;
+    const L=o.rows[o.rows.length-1].lv,e=pushReach(pushP(lvStats(L)));o.reach=e.reach;const nx=e.all.find(q=>q.n===e.reach+1);o.s=e.reach+Math.min(1,(nx?nx.p:0)/PASS_P);
+    if(!best||o.s>best.s+1e-9||(Math.abs(o.s-best.s)<=1e-9&&o.tot>best.tot))best=o;
+    if(ok&&Math.abs(o.tot/tot-1)<.004)break;tot=ok?o.tot*.999:Math.min(o.tot,tot)*.985}
+  return{...best,c,r0:r0.r,s0:r0.s}}
+function wkPlan(){const g=wkGen();let v;do v=g.next();while(!v.done);return v.value}
+const wkWhen=(d,c)=>d<=0?'現在':d===c.H&&c.D>=2?'結算前半天':d%1?`${Math.round(d*24)} 小時後`:`${d} 天後`;
+function wkHtml(o){
+  const{rows,c}=o,f=rows[0],L0=c.L0,up=f.lv!==L0&&MK.some(k=>f.lv[k]>L0[k]),dr=f.r-o.r0;
+  const far=f.st>c.mx?`第 ${f.st} 關你還沒過，但點完單場有 5% 以上，先過了再掛。`:'';
+  let h=tkSample()?'<p class="pm"><span class="bad">上面的角色和裝備還是範例，先改成你的再看。</span></p>':'';
+  if(!(N(S.pMax)>0))h+=`<p class="hint">沒填過到第幾關，先當作第 ${c.mx} 關。</p>`;
+  h+=`<div class="pcard rec"><p class="pt">現在先點</p>`+(up?`<div class="tkp"><dl>${MK.map(k=>`<div class="${f.lv[k]>L0[k]?'up':''}"><dt>${MNAME[k]}</dt><dd>${f.lv[k]>L0[k]?`Lv.${L0[k]} → <b>Lv.${f.lv[k]}</b>`:`Lv.${L0[k]} 先不動`}</dd></div>`).join('')}</dl></div>`:'<p class="pm">手上的喵幣還不夠，先存著。</p>')+
+    `<p class="pm">${up?`花 <b>${gameFmt(f.cost)}</b>${f.left>=1e4?`，剩 ${gameFmt(f.left)} 先存著`:''}。`:''}掛第 <b>${f.st}</b> 關，每小時 <b>${K(f.r)}</b>${up&&dr>0?`（現在 ${K(o.r0)}）`:''}。${far}</p>`+
+    (c.open&&dr>0?`<p class="hint">多賺的部分大約 ${Math.ceil(f.cost/(dr*24*WK_EFF))} 天回本。離總排名結算比這短的話，填上天數再看，點法會不一樣。</p>`:'')+
+    (up?'<p class="hint">點完看一下遊戲掛的是不是這一關，不是的話自己換過去。</p>':'')+'</div>';
+  if(c.open)return h+'<span class="hint">不知道哪天結算時，只挑最賺喵幣的點法，生命先不動。填上天數，就會算每天點到幾級、哪天開始補生命、最後能推到第幾關。</span>';
+  const L=rows[rows.length-1].lv,P=pushP(lvStats(L)),n=o.reach,k=clearTime(n,P,winRate(n,P));
+  h+=`<div class="kp k2"><div class="main-k"><span>結算時能推到</span><strong>${stg(n)}</strong></div><div><span>到結算共有喵幣</span><strong>${gameFmt(o.tot)}</strong></div></div>`+
+    `<p class="pm">${k?`第 ${n} 關單場 ${pct2(winRate(n,P))}，平均要刷 ${fmtT(k.E)}，運氣差會再久兩三倍。`:''}${o.sw===-1?'現在就要開始點生命。':o.sw?`${wkWhen(o.sw,c)}才開始點生命，之前都點收益。`:''}</p>`;
+  let pv=L0;const tr=rows.map(x=>{const t=`<tr><th scope="row">${wkWhen(x.d,c)}<small>${x.cost>=1e3?'花 '+gameFmt(x.cost):'先存著'}</small></th>${MK.map(q=>`<td class="${x.lv[q]>pv[q]?'up':''}">${x.lv[q]}</td>`).join('')}<td>${K(x.r)}<small>第 ${x.st} 關</small></td></tr>`;pv=x.lv;return t}).join('');
+  return h+`<p class="pt2">每次點到幾級<small>　綠字是這次要點的</small></p><div class="scroll" role="region" aria-label="每天點到幾級" tabindex="0"><table class="cmp" id="wkTbl"><thead><tr><th>時間</th><th>攻擊</th><th>生命</th><th>爆擊率</th><th>爆傷</th><th>每小時</th></tr></thead><tbody>${tr}</tbody></table></div>`+
+    `<span class="hint">一天算 ${(24*WK_EFF).toFixed(1)} 小時掛機${c.D>=2?'，最後半天留給推關':''}。裝備用現在的，抽到更好的、或每天復盤時，把等級、裝備和喵幣改成實際的再看一次。第 55 關以後的怪和喵幣是照前面的規律推算，天數越長誤差越大。${L.cr>=LVMAX.cr?'爆擊率點滿後的新能力還沒有資料，沒有算進去。':''}</span>`}
+let wkRunId=0,wkT=0;const wkProg=s=>{const e=$('wkProg');setT(e,s);e.hidden=!s};
+function renderWk(){
+  if(!$('wkFold').open)return;const out=$('wkOut'),id=++wkRunId,say=h=>{out.classList.remove('busy');setH(out,h)};
+  if(!(atkOf(S)>0)||!(hpOf(S)>0))return say('先在上面填攻擊力和生命值。');
+  if(String(S.pGold).trim()&&!parseGold(S.pGold))return say('<span class="bad">看不懂手上的喵幣，請填 45M 或 800K 這類寫法。</span>');
+  if(S.wkM==='t'&&S.wkAll===''&&!budgetV())return say('填手上有多少喵幣，就會算怎麼點最賺。');
+  const g=wkGen(),step=()=>{if(id!==wkRunId)return;const t0=performance.now();let v;do v=g.next();while(!v.done&&performance.now()-t0<40);
+    if(v.done){wkProg('');say(wkHtml(v.value))}else{wkProg('計算中…');setTimeout(step,0)}};step()}
+function scheduleWk(){clearTimeout(wkT);wkRunId++;if(!$('wkFold').open)return;$('wkOut').classList.add('busy');wkProg('計算中…');wkT=setTimeout(()=>{wkProg('');renderWk()},400)}
+/* 輸入區只建一次，之後只同步數值 */
+setH($('tkS'),[0,1].map(t=>`<fieldset><legend>召喚${EQK[t]}</legend><label>等級<input type="number" inputmode="numeric" min="1" max="15" data-s="sLv,${t}"></label><label>已抽<input type="number" inputmode="numeric" min="0" data-s="sXp,${t}"></label><label>升級要抽<input type="number" inputmode="numeric" min="0" placeholder="看召喚頁" data-s="sNeed,${t}"></label></fieldset>`).join(''));
+setH($('tkInv'),[0,1].map(t=>`<p class="pt2">${EQK[t]}</p><div class="tinv">${EQA.map((_,i)=>`<label>${eqName(t,i).replace(EQK[t],'')}<input type="number" inputmode="numeric" min="0" data-s="inv,${t},${i}"></label>`).join('')}</div>`).join(''));
+[0,1].forEach(t=>{const el=$(['eqSA','eqSH'][t]),m=EQF[t][2];setH(el,`<option value="-1">自己填數值</option>`+EQA.map((v,i)=>`<option value="${i}">${eqName(t,i)}（+${fmt(v*m)}${EQP[i]?`、+${EQP[i]}%`:''}）</option>`).join(''));
+  el.addEventListener('change',()=>{const i=Number(el.value);if(i<0){$(EQF[t][0]).focus();return}S=eqPut(S,t,i);all()})});
+const sRef=el=>{const[k,t,i]=el.dataset.s.split(',');return i==null?[S[k],t]:[S[k][t],i]};
+function syncTk(){const a=document.activeElement;for(const[k,v]of[['tk','tk'],['tkD','tkD'],['tkDay','tkDay'],['tkHr','tkHr'],['tkG','pGold'],['wkG','pGold'],['wkDay','tkDay'],['wkHr','tkHr'],['wkAll','wkAll'],['pMax','pMax']])if(a!==$(k))$(k).value=S[v];
+  document.querySelectorAll('[name=wkM]').forEach(e=>e.checked=e.value===S.wkM);$('wkW').hidden=S.wkM!=='w';$('wkT').hidden=S.wkM!=='t';
+  $('tkFold').querySelectorAll('[data-s]').forEach(el=>{if(el!==a){const[o,i]=sRef(el);el.value=/^(inv|sNeed)/.test(el.dataset.s)&&!o[i]?'':o[i]}});
+  [0,1].forEach(t=>{const el=$(['eqSA','eqSH'][t]);el.value=String(eqIdx(t))})}
+['tk','tkD'].forEach(k=>$(k).addEventListener('input',e=>{S[k]=N(e.target.value)>0?Math.min(1e6,Math.floor(N(e.target.value))):'';all()}));
+for(const id of['tkDay','wkDay'])$(id).addEventListener('input',e=>{const v=e.target.value;S.tkDay=v===''?'':Math.min(7,Math.max(0,Math.floor(N(v))));all()});
+for(const id of['tkHr','wkHr'])$(id).addEventListener('input',e=>{const v=e.target.value;S.tkHr=v===''?'':Math.min(23,Math.max(0,Math.floor(N(v))));all()});
+for(const id of['tkG','wkG'])$(id).addEventListener('input',e=>{S.pGold=e.target.value;all()});
+$('wkAll').addEventListener('input',e=>{const v=e.target.value;S.wkAll=v===''?'':Math.min(365,Math.max(0,Math.floor(N(v))));all()});
+$('pMax').addEventListener('input',e=>{const v=Math.floor(N(e.target.value));S.pMax=v>0?Math.min(150,v):'';all()});
+document.querySelectorAll('[name=wkM]').forEach(el=>el.addEventListener('change',()=>{S.wkM=el.value;all()}));
+$('wkFold').addEventListener('toggle',scheduleWk);$('wkFold').addEventListener('focusout',syncTk);
+$('tkFold').addEventListener('input',e=>{const el=e.target;if(!el.dataset.s)return;const[o,i]=sRef(el),k=el.dataset.s.split(',')[0];if(el.value===''&&k!=='inv'&&k!=='sNeed')return;
+  let v=Math.max(0,Math.floor(N(el.value)));if(k==='sLv'){v=Math.min(15,Math.max(1,v));const t=el.dataset.s.split(',')[1];if(v!==S.sLv[t]){S.sXp[t]=0;S.sNeed[t]=NEED[v]||0}}o[i]=v;all()});
+$('tkFold').addEventListener('focusout',syncTk);
+$('tkFold').addEventListener('toggle',scheduleTk);
+Object.assign(window,{wkPlan,wkCtx,eqUnit,cmpRow,DROP,dropN,bossNeed,fightOnce,grind,winIf,tkGen,sumTab,sumBase,sumVal,costTo2:pcost,winP,bestAt,lvFor,planCtx,lvOf,lvStats,idleOf,pcost,winMC,simDraw3,tkOptions,tkBud,tkEval,eqIdx,plans,pushP,clearTime,winRate,pushStage,allCrit,pushReach,planBuild,planGreedy,costTo,manLv,costForStage,fightT,rng32,SIM});
+all();
+}
+</script>
+</body>
+</html>
