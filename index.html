@@ -286,9 +286,13 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
   .in-sum{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border:0;border-radius:12px;background:#3a3340;color:#fff;font:600 15px 'Noto Sans TC',sans-serif;box-shadow:0 3px 0 #241f29;cursor:pointer;text-align:left}
   .in-fold{display:block;width:100%;margin-top:10px;padding:10px;border:0;border-radius:10px;background:transparent;color:inherit;text-decoration:underline;cursor:pointer}
   .gp:not(.collapsed)>.in-sum{display:none}
-  .gp.collapsed>:not(.in-sum){display:none!important}
+  .gp.collapsed>:not(.in-sum):not(#buyCard){display:none!important}
 }
-.next{margin:12px 0}
+#buyCard{background:var(--game);border:2px solid var(--gameln);border-radius:14px;padding:8px 12px;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+#buyCard .bt{margin:0 0 2px;font-size:13px;font-weight:900;color:var(--gold)}
+#buyCard .bm{margin:0;font-size:15px;font-weight:700;color:#fff;overflow-wrap:anywhere}
+#buyCard .bs{margin:2px 0 0;font-size:13px;font-weight:500;color:#b9b0bd;overflow-wrap:anywhere}
+.gc.buy{outline:3px solid #f2b41b;outline-offset:2px}
 .strip-box{margin:4px 0 12px}
 .strip{display:flex;gap:3px;overflow-x:auto;padding:4px 2px 8px;scroll-behavior:smooth}
 .strip button{flex:0 0 34px;height:40px;border:0;border-radius:6px;font:600 12px Fredoka,sans-serif;display:flex;align-items:flex-end;justify-content:center;padding:0 0 3px;cursor:pointer;color:#14321f}
@@ -358,6 +362,7 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
 
 <section class="band" style="padding-top:10px"><div class="wrap main">
   <div class="gp" role="group" aria-label="你的屬性">
+  <div id="buyCard" aria-live="polite"></div>
   <button type="button" class="in-sum" id="inSum" aria-expanded="false"></button>
     <p class="gt">角色<small>看「角色」頁，不含裝備</small></p>
     <div class="gc"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l5 11 11-6-4 12 10 4-10 4 4 12-11-6-5 11-5-11-11 6 4-12-10-4 10-4-4-12 11 6z" fill="#ff8a1f"/><path d="M24 14l3 7 7-3-3 6 6 2-6 2 3 6-7-3-3 7-3-7-7 3 3-6-6-2 6-2-3-6 7 3z" fill="#ffd23d"/></svg></span>
@@ -436,7 +441,6 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
       <p class="hint" id="dropNote" style="margin:8px 0"></p>
       <p class="hint" id="crWarn" role="status" hidden style="margin:0 0 8px"></p>
     </div>
-    <div class="next" id="nextCard" aria-live="polite"><p class="hint">計算中…</p></div>
     <div class="strip-box">
       <p class="legend" aria-hidden="true"><span><i class="sg-top"></i>最划算</span><span><i class="sg-a"></i>差 5% 內</span><span><i class="sg-b"></i>差 5～15%</span><span><i class="sg-c"></i>差更多</span><span><i class="sg-no"></i>還沒過（填了過到第幾關才標）</span></p>
       <div class="strip" id="strip" role="listbox" aria-label="各關每小時收益" tabindex="0"></div>
@@ -1118,6 +1122,15 @@ function planBuild(budget,useCr,quick){
   planMemo.set(key,out);return out}
 /* 點完後掛機：最划算關卡和每小時喵幣（掛機模型，爆擊 >50% 時偏高） */
 function idleOf(Q){const b=solve(eff(Q)).best;return b?{s:b.x.s,r:b.r}:{s:0,r:0}}
+function nextBuy(){const L0=lvOf(),b0=idleOf(S),r0=b0.r,need=r0+100000/3;let pick=null;
+  for(const k of MK){const cap=k==='cr'?LVMAX.cr-L0[k]:2000;if(cap<1)continue;
+    const at=n=>idleOf(lvStats({...L0,[k]:L0[k]+n}));
+    let lo=0,hi=1;while(hi<cap&&at(hi).r<need){lo=hi;hi*=2}hi=Math.min(hi,cap);
+    if(at(hi).r<need)continue;
+    while(hi-lo>1){const m=(lo+hi)>>1;if(at(m).r>=need)hi=m;else lo=m}
+    const v=at(hi),c={k,from:L0[k],to:L0[k]+hi,cost:pcost(k,L0[k],L0[k]+hi),r:v.r,s:v.s};
+    if(!pick||c.cost<pick.cost||(c.cost===pick.cost&&c.r>pick.r))pick=c}
+  return{r0,s0:b0.s,pick}}
 /* 目標關卡要多少喵幣：二分搜尋「怎麼點最好」剛好推得到的最少喵幣 */
 const tgtMemo=new Map();
 function costForStage(n){
@@ -1263,8 +1276,20 @@ function renderMan(R,rec){
 }
 function schedulePush(){clearTimeout(pushT);if($('pushFold').open)document.querySelectorAll('#pushSum,#planOut,#manOut,#aRes,#tgtOut').forEach(e=>e.classList.add('busy'));pushT=setTimeout(renderPush,150)}
 
+function renderBuy(){
+  const box=$('buyCard'),T='<p class="bt">下一筆錢</p>';
+  document.querySelectorAll('.gc.buy').forEach(e=>e.classList.remove('buy'));
+  if(!(atkOf(S)>0&&hpOf(S)>0))return setH(box,T+'<p class="bm">先填攻擊力和生命值。</p>');
+  const{r0,pick:p}=nextBuy();
+  if(!p)return setH(box,T+'<p class="bm">目前加點，商店 3 小時都多不到 0.1M，先存著。</p>');
+  const g=parseGold(S.pGold)?.v??0,ok=g>=p.cost,n=`${MNAME[p.k]} Lv.${p.from} → ${p.to}`,
+    d=`每小時 ${K(p.r)}（+${K(p.r-r0)}）・商店 3 小時 ${gameFmt(r0*3)} → ${gameFmt(p.r*3)}`,
+    go=`改掛第 ${p.s} 關，${d}`,card=$(p.k).closest('.gc');if(card)card.classList.add('buy');
+  if(ok)return setH(box,T+`<p class="bm">現在就點：${n}（花 ${gameFmt(p.cost)}）</p><p class="bs">${go}</p>`);
+  const h=(p.cost-g)/r0,w=h<1?`約 ${Math.max(1,Math.ceil(h*60))} 分鐘`:`約 ${h.toFixed(1)} 小時`;
+  setH(box,T+`<p class="bm">存到 ${gameFmt(p.cost)} 再點（還差 ${gameFmt(p.cost-g)}，掛機${w}）</p><p class="bs">${n}，${go}</p>`)}
 function all(){{const L=lvOf(),SN={atk:'攻',hp:'生',cr:'爆擊',cd:'爆傷'};setT($('inSum'),MK.map(k=>`${SN[k]} ${L[k]}`).join('・')+'　✎ 改')}
-renderSettings();renderResults();schedulePush();syncTk();scheduleTk();scheduleWk();if(!ioDirty&&document.activeElement!==$('io'))$('io').value=JSON.stringify(S);save()}
+renderSettings();renderResults();renderBuy();schedulePush();syncTk();scheduleTk();scheduleWk();if(!ioDirty&&document.activeElement!==$('io'))$('io').value=JSON.stringify(S);save()}
 
 for(const k of INPUTS){const el=$(k);
   el.addEventListener('input',()=>{const v=el.value;if(v!==''){S[k]=k in LVK?fromLv(k,N(v)):N(v);all()}});
@@ -1656,13 +1681,13 @@ function wkHtml(o){
     `<span class="hint">一天算 ${(24*WK_EFF).toFixed(1)} 小時掛機${c.D>=2?'，最後半天留給推關':''}。裝備用現在的，抽到更好的、或每天復盤時，把等級、裝備和喵幣改成實際的再看一次。第 55 關以後的怪和喵幣是照前面的規律推算，天數越長誤差越大。${L.cr>=LVMAX.cr?'爆擊率點滿後的新能力還沒有資料，沒有算進去。':''}</span>`}
 let wkRunId=0,wkT=0;const wkProg=s=>{const e=$('wkProg');setT(e,s);e.hidden=!s};
 function renderWk(){
-  const out=$('wkOut'),nx=$('nextCard'),id=++wkRunId,say=(h,r)=>{out.classList.remove('busy');nx.classList.remove('busy');setH(out,h);setH(nx,r===undefined?h:r)};
+  const out=$('wkOut'),id=++wkRunId,say=h=>{out.classList.remove('busy');setH(out,h)};
   if(!(atkOf(S)>0)||!(hpOf(S)>0))return say('先填攻擊力和生命值。');
   if(String(S.pGold).trim()&&!parseGold(S.pGold))return say('<span class="bad">看不懂手上的喵幣，請填 45M 或 800K 這類寫法。</span>');
   if(S.wkM==='t'&&S.wkAll===''&&!budgetV())return say('填手上有多少喵幣，就會算怎麼點最賺。');
-  out.classList.add('busy');nx.classList.add('busy');const g=wkGen(),step=()=>{if(id!==wkRunId)return;const t0=performance.now();let v;do v=g.next();while(!v.done&&performance.now()-t0<40);
-    if(v.done){wkProg('');say(wkHtml(v.value),wkRec(v.value))}else{wkProg('計算中…');setTimeout(step,0)}};step()}
-function scheduleWk(){clearTimeout(wkT);wkRunId++;$('wkOut').classList.add('busy');$('nextCard').classList.add('busy');wkProg('計算中…');wkT=setTimeout(()=>{wkProg('');renderWk()},400)}
+  out.classList.add('busy');const g=wkGen(),step=()=>{if(id!==wkRunId)return;const t0=performance.now();let v;do v=g.next();while(!v.done&&performance.now()-t0<40);
+    if(v.done){wkProg('');say(wkHtml(v.value))}else{wkProg('計算中…');setTimeout(step,0)}};step()}
+function scheduleWk(){clearTimeout(wkT);wkRunId++;if(!$('wkFold').open)return;$('wkOut').classList.add('busy');wkProg('計算中…');wkT=setTimeout(()=>{wkProg('');renderWk()},400)}
 /* 輸入區只建一次，之後只同步數值 */
 setH($('tkS'),[0,1].map(t=>`<fieldset><legend>召喚${EQK[t]}</legend><label>等級<input type="number" inputmode="numeric" min="1" max="15" data-s="sLv,${t}"></label><label>已抽<input type="number" inputmode="numeric" min="0" data-s="sXp,${t}"></label><label>升級要抽<input type="number" inputmode="numeric" min="0" placeholder="看召喚頁" data-s="sNeed,${t}"></label></fieldset>`).join(''));
 setH($('tkInv'),[0,1].map(t=>`<p class="pt2">${EQK[t]}</p><div class="tinv">${EQA.map((_,i)=>`<label>${eqName(t,i).replace(EQK[t],'')}<input type="number" inputmode="numeric" min="0" data-s="inv,${t},${i}"></label>`).join('')}</div>`).join(''));
@@ -1680,7 +1705,7 @@ for(const id of['tkG','wkG'])$(id).addEventListener('input',e=>{S.pGold=e.target
 $('wkAll').addEventListener('input',e=>{const v=e.target.value;S.wkAll=v===''?'':Math.min(365,Math.max(0,Math.floor(N(v))));all()});
 $('pMax').addEventListener('input',e=>{const v=Math.floor(N(e.target.value));S.pMax=v>0?Math.min(150,v):'';all()});
 document.querySelectorAll('[name=wkM]').forEach(el=>el.addEventListener('change',()=>{S.wkM=el.value;all()}));
-$('wkFold').addEventListener('focusout',syncTk);
+$('wkFold').addEventListener('toggle',scheduleWk);$('wkFold').addEventListener('focusout',syncTk);
 $('tkFold').addEventListener('input',e=>{const el=e.target;if(!el.dataset.s)return;const[o,i]=sRef(el),k=el.dataset.s.split(',')[0];if(el.value===''&&k!=='inv'&&k!=='sNeed')return;
   let v=Math.max(0,Math.floor(N(el.value)));if(k==='sLv'){v=Math.min(15,Math.max(1,v));const t=el.dataset.s.split(',')[1];if(v!==S.sLv[t]){S.sXp[t]=0;S.sNeed[t]=NEED[v]||0}}o[i]=v;all()});
 $('tkFold').addEventListener('focusout',syncTk);
@@ -1689,7 +1714,7 @@ $('tkFold').addEventListener('toggle',scheduleTk);
  const sync=()=>$('inSum').setAttribute('aria-expanded',String(!gp.classList.contains('collapsed')));
  $('inSum').addEventListener('click',()=>{gp.classList.remove('collapsed');sync();$('atk').focus()});
  $('inFold').addEventListener('click',()=>{gp.classList.add('collapsed');sync();window.scrollTo(0,0)});sync()}
-Object.assign(window,{wkPlan,wkCtx,eqUnit,cmpRow,DROP,dropN,bossNeed,fightOnce,grind,winIf,tkGen,sumTab,sumBase,sumVal,costTo2:pcost,winP,bestAt,lvFor,planCtx,lvOf,lvStats,idleOf,pcost,winMC,simDraw3,tkOptions,tkBud,tkEval,eqIdx,plans,pushP,clearTime,winRate,pushStage,allCrit,pushReach,planBuild,planGreedy,costTo,manLv,costForStage,fightT,rng32,SIM,solve,eff});
+Object.assign(window,{wkPlan,wkCtx,eqUnit,cmpRow,DROP,dropN,bossNeed,fightOnce,grind,winIf,tkGen,sumTab,sumBase,sumVal,costTo2:pcost,winP,bestAt,lvFor,planCtx,lvOf,lvStats,idleOf,pcost,winMC,simDraw3,tkOptions,tkBud,tkEval,eqIdx,plans,pushP,clearTime,winRate,pushStage,allCrit,pushReach,planBuild,planGreedy,costTo,manLv,costForStage,fightT,rng32,SIM,solve,eff,nextBuy});
 all();
 }
 </script>
