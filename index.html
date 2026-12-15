@@ -68,6 +68,7 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 .gl small b{color:#ffd23d;font-weight:700}
 .gp input{background:#221d27;border-color:#544b5d;color:#fff;font:600 18px Fredoka,"Noto Sans TC",sans-serif;text-align:right;padding:7px 10px}
 .gp input:focus{border-color:var(--gold)}
+.gq{font-size:12px;color:var(--mute);text-align:right}.gq:empty{display:none}.gp .gq{color:#b9b0bd}
 .gt{margin:2px 4px 0;font-size:15px;font-weight:900;color:#e4dde6;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
 .gt small{font-size:12.5px;font-weight:500;color:#b9b0bd}
 .gt:not(:first-child){margin-top:8px}
@@ -382,7 +383,7 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
       <span class="fx pre lv"><i>Lv</i><input type="number" id="cd" aria-describedby="w_cd" inputmode="numeric" min="0" enterkeyhint="next"></span>
       <p class="warn" id="w_cd" role="status" hidden></p></div>
     <p class="gt">進度<small>養成規劃、推關共用</small></p>
-    <div class="vf v2 prog"><label>手上的喵幣<input type="text" id="wkG" autocomplete="off" placeholder="例如 1.1M"></label><label>目前過到第幾關<input type="number" id="pMax" inputmode="numeric" min="1" max="150" step="1" placeholder="例如 45"></label></div>
+    <div class="vf v2 prog"><label>手上的喵幣<input type="text" id="wkG" inputmode="decimal" autocomplete="off" placeholder="例如 1.1（單位 M）"><small class="gq" aria-hidden="true"></small></label><label>目前過到第幾關<input type="number" id="pMax" inputmode="numeric" min="1" max="150" step="1" placeholder="例如 45"></label></div>
     <p class="gt">裝備<small>目前裝著的大砲和戰車</small></p>
     <div class="gc eq" role="group" aria-labelledby="eqCannon"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="20" width="26" height="12" rx="3" transform="rotate(-25 19 26)" fill="#5a5260"/><rect x="26" y="8" width="12" height="20" rx="2" transform="rotate(-25 32 18)" fill="#9a93a0"/><circle cx="12" cy="36" r="5" fill="#2b2531" stroke="#9a93a0" stroke-width="3"/></svg></span>
       <span class="gl" id="eqCannon">大砲</span>
@@ -478,7 +479,7 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
     </details>
     <h3 class="ph">推薦點法</h3>
     <div class="vf v4">
-      <label>能花的喵幣<input type="text" id="pGold" autocomplete="off" placeholder="例如 45M"></label>
+      <label>能花的喵幣<input type="text" id="pGold" inputmode="decimal" autocomplete="off" placeholder="例如 45（單位 M）"><small class="gq" aria-hidden="true"></small></label>
     </div>
     <div class="vo" id="planOut" aria-live="polite"></div>
     <h3 class="ph">想推到第幾關？</h3>
@@ -519,7 +520,7 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
     <div class="vf v4"><div class="tkt"><span>離週結算還有</span><div><label><input type="number" id="tkDay" inputmode="numeric" min="0" max="7" step="1" placeholder="0" aria-label="離週結算還有幾天"><i>天</i></label><label><input type="number" id="tkHr" inputmode="numeric" min="0" max="23" step="1" placeholder="0" aria-label="離週結算還有幾小時"><i>小時</i></label></div></div>
       <label>手上的貓條<input type="number" id="tk" inputmode="numeric" min="0" step="50" placeholder="例如 5000"></label>
       <label>每天大約拿到多少貓條<input type="number" id="tkD" inputmode="numeric" min="0" step="50" placeholder="例如 500"></label>
-      <label>手上的喵幣<input type="text" id="tkG" autocomplete="off" placeholder="例如 1.1M，可不填"></label></div>
+      <label>手上的喵幣<input type="text" id="tkG" inputmode="decimal" autocomplete="off" placeholder="例如 1.1（單位 M），可不填"><small class="gq" aria-hidden="true"></small></label></div>
     <div class="tks" id="tkS"></div>
     <details class="adv"><summary>手上的裝備數量（影響不大，可以不填）</summary>
       <p class="hint" style="margin-top:0">照裝備頁每一格的數字填，例如 3/5 填 3。5 個會合成 1 個下一級。</p>
@@ -758,8 +759,8 @@ function need(x,base,P){
 }
 function bossN(x,P){if(x.b<=N(P.atk))return 1;return N(P.atk)>0?Math.ceil(x.b/N(P.atk)):0}
 function lessOne(x,P){if(!(x.b>0))return'—';const n=bossN(x,P);if(n<=1)return'已一下秒';return K(Math.ceil(x.b/(n-1)))}
-function parseGold(v){const m=String(v).normalize('NFKC').trim().toUpperCase().replace(/,/g,'').replace(/^\./,'0.').match(/^(\d+(?:\.(\d*))?)\s*([KM萬])?$/);if(!m)return null;
-  const u=m[3]==='M'?1e6:m[3]==='K'?1e3:m[3]==='萬'?1e4:1,dec=(m[2]||'').length;return{v:Number(m[1])*u,step:u>1?u/10**dec:1}}
+function parseGold(v,d=1){const m=String(v).normalize('NFKC').trim().toUpperCase().replace(/,/g,'').replace(/^\./,'0.').match(/^(\d+(?:\.(\d*))?)\s*([KM萬])?$/);if(!m)return null;
+  const u=m[3]==='M'?1e6:m[3]==='K'?1e3:m[3]==='萬'?1e4:d,dec=(m[2]||'').length;return{v:Number(m[1])*u,step:u>1?u/10**dec:1}}
 /* 遊戲顯示喵幣是無條件捨去到小數一位（1.77M 顯示 1.7M） */
 const pct=d=>d<0.05?'不到 0.1%':d.toFixed(1)+'%';
 const gameFmt=v=>v>=1e6?(Math.floor(v/1e5)/10).toFixed(1)+'M':v>=1e3?(Math.floor(v/100)/10).toFixed(1)+'K':String(Math.floor(v));
@@ -1148,7 +1149,9 @@ const MK=['atk','hp','cr','cd'],RID=['rA','rH','rC','rD'],MNAME={atk:'攻擊力'
 function costTo(k,a,b){let c=0;for(let L=a;L<b&&L<a+20000;L++)c+=UPC[k](L);return c}
 function manLv(){const L0=lvOf(),t={};MK.forEach((k,i)=>{const v=S.pLv[i];t[k]=Math.min(LVMAX[k]??1e9,Math.max(L0[k],v===''?L0[k]:N(v)))});return t}
 const manCost=t=>{const L0=lvOf();return MK.reduce((a,k)=>a+costTo(k,L0[k],t[k]),0)};
-const budgetV=()=>{const g=parseGold(S.pGold);return g&&g.v>0?g.v:0};
+/* 手上喵幣不打單位就當 M（遊戲裡動輒幾 M，手機也不用切鍵盤） */
+const pGoldOf=()=>parseGold(S.pGold,1e6),gqFmt=v=>v>=1e6?+(v/1e6).toFixed(3)+'M':v>=1e3?+(v/1e3).toFixed(2)+'K':String(Math.round(v));
+const budgetV=()=>{const g=pGoldOf();return g&&g.v>0?g.v:0};
 const setLv=t=>{const L0=lvOf();S.pLv=MK.map(k=>t[k]>L0[k]?t[k]:'')};
 let aMsgT=0;function aMsg(t,ok){const el=$('aMsg');clearTimeout(aMsgT);if(!t){el.hidden=true;return}el.textContent=t;el.classList.toggle('okm',!!ok);el.hidden=false;aMsgT=setTimeout(()=>el.hidden=true,6000)}
 /* 把 k 改到 want 級：往上加時錢不夠就停在買得起的最高級並提示 */
@@ -1207,9 +1210,9 @@ function renderPush0(){
   setH($('pushSum'),tiles(R));
   patch($('pushTbl').tBodies[0],R.rows.map(o=>`<tr><td>${o.n}${es(o.n)}</td><td>${K(o.B)}</td><td class="${o.n<=R.reach?'ok':''}">${pct2(o.p)}</td><td>${runsCell(o.n,P,o.p)}</td><td>${o.ac?(q=>q&&q.need>0?kUp(q.need):'能過')(bossNeed(o,P)):'<span class="no">過不了</span>'}</td></tr>`).join(''));
   renderTarget(R);renderGrind(R,P);
-  const g=parseGold(S.pGold);
+  const g=pGoldOf();
   if(!String(S.pGold).trim()){setH($('planOut'),'填上能花多少喵幣，就會算出怎麼點推得最遠。');renderMan(R,null);return}
-  if(!g||!(g.v>0)){setH($('planOut'),'<span class="bad">看不懂這個數字，請填 45M 或 800K 這類寫法。</span>');renderMan(R,null);return}
+  if(!g||!(g.v>0)){setH($('planOut'),'<span class="bad">看不懂這個數字，請填數字，例如 45 或 0.8（單位 M），也可以打 800K。</span>');renderMan(R,null);return}
   const{a,c,rec}=plans(g.v),L0=lvOf(),same=MK.every(k=>a.lv[k]===c.lv[k]);lastPl={a,c,same};
   const card=(pl,name,id)=>{const it=MK.filter(k=>pl.lv[k]>L0[k]).map(k=>`<li>${MNAME[k]} Lv.${L0[k]} → <b>${pl.lv[k]}</b></li>`).join('')||'<li>都不點</li>';
     return `<div class="pcard${pl===rec&&!same?' rec':''}"><p class="pt">${name}${pl===rec&&!same?'<span class="tag">推薦</span>':''}</p>`+
@@ -1282,13 +1285,13 @@ function renderBuy(){
   if(!(atkOf(S)>0&&hpOf(S)>0))return setH(box,T+'<p class="bm">先填攻擊力和生命值。</p>');
   const{r0,pick:p}=nextBuy();
   if(!p)return setH(box,T+'<p class="bm">目前加點，商店 3 小時都多不到 0.1M，先存著。</p>');
-  const g=parseGold(S.pGold)?.v??0,ok=g>=p.cost,n=`${MNAME[p.k]} Lv.${p.from} → ${p.to}`,
+  const g=pGoldOf()?.v??0,ok=g>=p.cost,n=`${MNAME[p.k]} Lv.${p.from} → ${p.to}`,
     d=`每小時 ${K(p.r)}（+${K(p.r-r0)}）・商店 3 小時 ${gameFmt(r0*3)} → ${gameFmt(p.r*3)}`,
     go=`改掛第 ${p.s} 關，${d}`,card=$(p.k).closest('.gc');if(card)card.classList.add('buy');
   if(ok)return setH(box,T+`<p class="bm">現在就點：${n}（花 ${gameFmt(p.cost)}）</p><p class="bs">${go}</p>`);
   const h=(p.cost-g)/r0,w=h<1?`約 ${Math.max(1,Math.ceil(h*60))} 分鐘`:`約 ${h.toFixed(1)} 小時`;
   setH(box,T+`<p class="bm">存到 ${gameFmt(p.cost)} 再點（還差 ${gameFmt(p.cost-g)}，掛機${w}）</p><p class="bs">${n}，${go}</p>`)}
-function all(){{const L=lvOf(),SN={atk:'攻',hp:'生',cr:'爆擊',cd:'爆傷'};setT($('inSum'),MK.map(k=>`${SN[k]} ${L[k]}`).join('・')+'　✎ 改')}
+function all(){{const g=String(S.pGold).trim()?pGoldOf():null,t=g?'＝ '+gqFmt(g.v):'';document.querySelectorAll('.gq').forEach(e=>setT(e,t))}{const L=lvOf(),SN={atk:'攻',hp:'生',cr:'爆擊',cd:'爆傷'};setT($('inSum'),MK.map(k=>`${SN[k]} ${L[k]}`).join('・')+'　✎ 改')}
 renderSettings();renderResults();renderBuy();schedulePush();syncTk();scheduleTk();scheduleWk();if(!ioDirty&&document.activeElement!==$('io'))$('io').value=JSON.stringify(S);save()}
 
 for(const k of INPUTS){const el=$(k);
@@ -1528,7 +1531,7 @@ function tkMix(L,B){const w=L.reduce((a,x)=>a+x[2],0),r=new Map();let s=0,idle=0
   return{s,idle,md,reach:dist,top:{i:t[0],j:t[1],lv:tkEval(t[0],t[1],B).lv}}}
 /* 到結算時總共有多少：貓條＝手上＋每天×天數；廣告＝每天大砲、戰車各 50 抽。
    喵幣＝手上＋掛機：一天一天算，前面賺的先照推薦點法點掉，後面的收益跟著變；rE＝最後那段的每小時收益（貓條最後才換喵幣，用這個算） */
-function tkBud(){const d=N(S.tkDay)+N(S.tkHr)/24,pg=parseGold(S.pGold),g=pg?pg.v:0,r=idleOf(S).r;let e=0,rE=r;
+function tkBud(){const d=N(S.tkDay)+N(S.tkHr)/24,pg=pGoldOf(),g=pg?pg.v:0,r=idleOf(S).r;let e=0,rE=r;
   for(let t=0;t<d-1e-9;t++){if(t)rE=tkEval(-1,-1,g+e).idle;e+=Math.min(1,d-t)*24*rE}
   return{d,r,rE,t:Math.floor(N(S.tk)+N(S.tkD)*d+1e-6),g,e,ad:Math.floor(d+1e-9)*50}}
 const TK_TIE=0.3,TK_SAME=0.1;   /* 差不到 0.3 關就優先抽卡（召喚等級會留著）；差不到 0.1 關算一樣遠，挑掛機賺比較多的 */
@@ -1582,7 +1585,7 @@ function renderTk(){
   if(!$('tkFold').open)return;const out=$('tkOut'),id=++tkRun,say=h=>{out.classList.remove('busy');setH(out,h)};
   if(S.tkDay===''&&S.tkHr==='')return say('先填離週結算還有多久。時間會影響推薦：掛機賺的喵幣越多，貓條換喵幣就越不划算。');
   if(!(atkOf(S)>0)||!(hpOf(S)>0))return say('先在上面填攻擊力和生命值。');
-  if(String(S.pGold).trim()&&!parseGold(S.pGold))return say('<span class="bad">看不懂手上的喵幣，請填 45M 或 800K 這類寫法。</span>');
+  if(String(S.pGold).trim()&&!pGoldOf())return say('<span class="bad">看不懂手上的喵幣，請填數字，例如 45 或 0.8（單位 M），也可以打 800K。</span>');
   const w=tkBud();if(w.t<50)return say('填手上有多少貓條，或每天大約拿到多少。');
   const g=tkGen(),paint=({o,b0})=>{
     const ok=o,rec=ok.find(x=>x.rec);
@@ -1602,7 +1605,7 @@ let tkT=0;function scheduleTk(){clearTimeout(tkT);tkRun++;if(!$('tkFold').open)r
 const WK_EFF=.85,WK_PASS=.05;   /* 一天算 20.4 小時掛機；單場 5% 以上的關當作隨時過得了 */
 function wkCtx(){
   const L0=lvOf(),week=S.wkM==='w',D=week?(S.tkDay===''&&S.tkHr===''?7:N(S.tkDay)+N(S.tkHr)/24):N(S.wkAll),open=!week&&S.wkAll==='';
-  const pg=parseGold(S.pGold),g=pg?pg.v:0,H=D>=2?D-.5:D,n=Math.ceil(D-1e-9),st=Math.max(1,Math.ceil(n/14)),days=[];
+  const pg=pGoldOf(),g=pg?pg.v:0,H=D>=2?D-.5:D,n=Math.ceil(D-1e-9),st=Math.max(1,Math.ceil(n/14)),days=[];
   for(let d=st;d<H-1e-9;d+=st)days.push(d);if(H>0)days.push(H);
   /* 第 55 關以後沒有喵幣資料，照每關 ×1.04 往後推 */
   const X=stages().filter(x=>hpOK(x)&&x.g>0),top=X.length?X.reduce((a,b)=>b.s>a.s?b:a):null;
@@ -1683,7 +1686,7 @@ let wkRunId=0,wkT=0;const wkProg=s=>{const e=$('wkProg');setT(e,s);e.hidden=!s};
 function renderWk(){
   const out=$('wkOut'),id=++wkRunId,say=h=>{out.classList.remove('busy');setH(out,h)};
   if(!(atkOf(S)>0)||!(hpOf(S)>0))return say('先填攻擊力和生命值。');
-  if(String(S.pGold).trim()&&!parseGold(S.pGold))return say('<span class="bad">看不懂手上的喵幣，請填 45M 或 800K 這類寫法。</span>');
+  if(String(S.pGold).trim()&&!pGoldOf())return say('<span class="bad">看不懂手上的喵幣，請填數字，例如 45 或 0.8（單位 M），也可以打 800K。</span>');
   if(S.wkM==='t'&&S.wkAll===''&&!budgetV())return say('填手上有多少喵幣，就會算怎麼點最賺。');
   out.classList.add('busy');const g=wkGen(),step=()=>{if(id!==wkRunId)return;const t0=performance.now();let v;do v=g.next();while(!v.done&&performance.now()-t0<40);
     if(v.done){wkProg('');say(wkHtml(v.value))}else{wkProg('計算中…');setTimeout(step,0)}};step()}
@@ -1714,7 +1717,7 @@ $('tkFold').addEventListener('toggle',scheduleTk);
  const sync=()=>$('inSum').setAttribute('aria-expanded',String(!gp.classList.contains('collapsed')));
  $('inSum').addEventListener('click',()=>{gp.classList.remove('collapsed');sync();$('atk').focus()});
  $('inFold').addEventListener('click',()=>{gp.classList.add('collapsed');sync();window.scrollTo(0,0)});sync()}
-Object.assign(window,{wkPlan,wkCtx,eqUnit,cmpRow,DROP,dropN,bossNeed,fightOnce,grind,winIf,tkGen,sumTab,sumBase,sumVal,costTo2:pcost,winP,bestAt,lvFor,planCtx,lvOf,lvStats,idleOf,pcost,winMC,simDraw3,tkOptions,tkBud,tkEval,eqIdx,plans,pushP,clearTime,winRate,pushStage,allCrit,pushReach,planBuild,planGreedy,costTo,manLv,costForStage,fightT,rng32,SIM,solve,eff,nextBuy});
+Object.assign(window,{wkPlan,wkCtx,eqUnit,cmpRow,DROP,dropN,bossNeed,fightOnce,grind,winIf,tkGen,sumTab,sumBase,sumVal,costTo2:pcost,winP,bestAt,lvFor,planCtx,lvOf,lvStats,idleOf,pcost,winMC,simDraw3,tkOptions,tkBud,tkEval,eqIdx,plans,pushP,clearTime,winRate,pushStage,allCrit,pushReach,planBuild,planGreedy,costTo,manLv,costForStage,fightT,rng32,SIM,solve,eff,nextBuy,budgetV,pGoldOf});
 all();
 }
 </script>
