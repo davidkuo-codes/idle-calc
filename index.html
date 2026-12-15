@@ -75,6 +75,8 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 .warn{grid-column:2/-1;margin:2px 0 0;font-size:13px;font-weight:700;line-height:1.45;color:#ffd257;background:rgba(242,180,27,.14);border:1px solid rgba(242,180,27,.45);border-radius:8px;padding:3px 8px}
 .warn::before{content:"⚠ "}
 .warn[hidden]{display:none}
+.gp .panel{color:var(--ink)}
+.gp>.vf label,.gp #advFold label,.gp #advFold .hint{color:#b9b0bd}
 .gp input[aria-invalid=true]{border-color:#ffd257;box-shadow:0 0 0 2px rgba(242,180,27,.35)}
 .gc.eq .ic{grid-row:span 3}
 .eqp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
@@ -277,6 +279,27 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
 .end li{margin-bottom:6px}
 .end b{color:#fff}
 
+.in-sum,.in-fold{display:none}
+@media(min-width:901px){#stripDet .kp{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:901px){.main>.gp{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
+@media(max-width:900px){
+  .in-sum{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border:0;border-radius:12px;background:#3a3340;color:#fff;font:600 15px 'Noto Sans TC',sans-serif;box-shadow:0 3px 0 #241f29;cursor:pointer;text-align:left}
+  .in-fold{display:block;width:100%;margin-top:10px;padding:10px;border:0;border-radius:10px;background:transparent;color:inherit;text-decoration:underline;cursor:pointer}
+  .gp:not(.collapsed)>.in-sum{display:none}
+  .gp.collapsed>:not(.in-sum){display:none!important}
+}
+.next{margin:12px 0}
+.strip-box{margin:4px 0 12px}
+.strip{display:flex;gap:3px;overflow-x:auto;padding:4px 2px 8px;scroll-behavior:smooth}
+.strip button{flex:0 0 34px;height:40px;border:0;border-radius:6px;font:600 12px Fredoka,sans-serif;display:flex;align-items:flex-end;justify-content:center;padding:0 0 3px;cursor:pointer;color:#14321f}
+.strip [data-c=top],.sg-top{background:#1fa86a;color:#fff}
+.strip [data-c=a],.sg-a{background:#3be69b}
+.strip [data-c=b],.sg-b{background:#bfe9cf}
+.strip [data-c=c],.sg-c{background:#ddd3bf;color:#5a5048}
+.strip [data-c=no],.sg-no{background:#ff6b5e;color:#fff}
+.strip button[aria-selected=true]{outline:3px solid #3a3340;outline-offset:1px}
+@media (prefers-color-scheme:dark){.strip button[aria-selected=true]{outline-color:#f2b41b}}
+.strip-box .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
 @media(max-width:900px){
   .main{grid-template-columns:minmax(0,1fr);gap:14px}
   .two{grid-template-columns:minmax(0,1fr)}
@@ -335,6 +358,7 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
 
 <section class="band" style="padding-top:10px"><div class="wrap main">
   <div class="gp" role="group" aria-label="你的屬性">
+  <button type="button" class="in-sum" id="inSum" aria-expanded="false"></button>
     <p class="gt">角色<small>看「角色」頁，不含裝備</small></p>
     <div class="gc"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l5 11 11-6-4 12 10 4-10 4 4 12-11-6-5 11-5-11-11 6 4-12-10-4 10-4-4-12 11 6z" fill="#ff8a1f"/><path d="M24 14l3 7 7-3-3 6 6 2-6 2 3 6-7-3-3 7-3-7-7 3 3-6-6-2 6-2-3-6 7 3z" fill="#ffd23d"/></svg></span>
       <label class="gl" for="atk">攻擊力<small>填等級＝<b id="v_atk"></b></small></label>
@@ -352,6 +376,8 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
       <label class="gl" for="cd">爆擊傷害<small>填等級＝<b id="v_cd"></b></small></label>
       <span class="fx pre lv"><i>Lv</i><input type="number" id="cd" aria-describedby="w_cd" inputmode="numeric" min="0" enterkeyhint="next"></span>
       <p class="warn" id="w_cd" role="status" hidden></p></div>
+    <p class="gt">進度<small>養成規劃、推關共用</small></p>
+    <div class="vf v2 prog"><label>手上的喵幣<input type="text" id="wkG" autocomplete="off" placeholder="例如 1.1M"></label><label>目前過到第幾關<input type="number" id="pMax" inputmode="numeric" min="1" max="150" step="1" placeholder="例如 45"></label></div>
     <p class="gt">裝備<small>目前裝著的大砲和戰車</small></p>
     <div class="gc eq" role="group" aria-labelledby="eqCannon"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="20" width="26" height="12" rx="3" transform="rotate(-25 19 26)" fill="#5a5260"/><rect x="26" y="8" width="12" height="20" rx="2" transform="rotate(-25 32 18)" fill="#9a93a0"/><circle cx="12" cy="36" r="5" fill="#2b2531" stroke="#9a93a0" stroke-width="3"/></svg></span>
       <span class="gl" id="eqCannon">大砲</span>
@@ -367,6 +393,35 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
       <div class="crit"><div id="critHit"></div>
       <div class="tf">可以對照戰鬥中爆擊跳出來的數字</div></div>
     </div>
+    <div id="advCritSlot" hidden><!-- 子專案 2b：高級暴擊兩項放這裡 --></div>
+    <details class="adv" id="setFold"><summary>設定（怪的強度、關卡資料、分享）</summary>
+    <details class="adv" id="advFold"><summary>進階設定（怪的強度）</summary>
+      <p class="hint" style="margin-top:0">錄影量到你每秒開 1.7 槍、怪每秒打 1.5 輪，所以怪的速度是 0.8824。第 55 關以後照第 51～54 關的漲幅往後算：王血量每關 ×1.04、攻擊每關 ×1.015，整十關那一關改成血量 ×1.2、攻擊 ×1.15。遊戲改版或數字對不上時再調。</p>
+      <div class="vf v4" style="margin-top:8px">
+        <label>怪的速度<input type="number" id="pR" inputmode="decimal" min="0.05" step="0.05"></label>
+        <label>王血量每關成長 %<input type="number" id="pGrow" inputmode="decimal" min="0" step="1"></label>
+        <label>整十關血量一次漲 %<input type="number" id="pHJ" inputmode="decimal" min="0" step="1"></label>
+        <label>小怪攻擊每關成長 %<input type="number" id="pAGrow" inputmode="decimal" min="0" step="0.5"></label>
+        <label>整十關小怪攻擊一次漲 %<input type="number" id="pAJ" inputmode="decimal" min="0" step="1"></label>
+      </div>
+    </details>
+  <details class="panel fold" id="stFold">
+    <summary><h2>關卡資料</h2><span class="hint">每關喵幣和血量，可以自己改</span></summary>
+    <p class="sub">每個人都一樣，血量填好第 9～54 關，喵幣填好第 9～54 關。第 45～54 關的喵幣是照規律推算的，第 58 關的通關獎勵對得上這個規律。第 32～41 關每隻怪的喵幣每關多 5%，第 37～41 關照這個規律算，和遊戲顯示對得上。第 42 關起改成每關多 4%，第 43、44 關用放置獎勵核對過。血量空著會照前後關卡補上，顯示成灰字。最後三欄是這關要變快，需要多少爆擊率或攻擊力。</p>
+    <div class="scroll" role="region" aria-label="關卡資料表" tabindex="0"><table id="stT">
+      <thead><tr><th>關卡</th><th>喵幣<small>／關</small></th><th>王血量</th><th>小怪血量</th><th class="calc">王不爆擊</th><th class="calc">平均下數</th><th class="calc">秒<small>／關</small></th><th class="calc">每小時</th><th class="calc">贏基準<small>需爆擊</small></th><th class="calc">王少打一下<small>需攻擊</small></th><th class="calc">整關一下秒<small>需攻擊</small></th><th class="sr-th"><span class="sr">刪除</span></th></tr></thead>
+      <tbody id="tbl"></tbody>
+    </table></div>
+    <div class="bar"><button class="go" id="add">＋ 新增關卡</button><button id="resetSt">還原預設關卡資料</button><label class="grow" for="grow">血量成長率（兩邊都沒資料時用）<span class="fx u" style="width:5.5em"><input type="number" id="grow" inputmode="decimal" min="0" step="1"><i>%</i></span></label></div>
+  </details>
+    <details class="panel fold" id="ioFold">
+      <summary><h2>分享設定</h2><span class="hint">複製給別人，或匯入別人的設定</span></summary>
+      <p class="sub">按「複製」把文字傳給朋友，對方貼進這格按「匯入」，就會有一樣的屬性和關卡資料。</p>
+    <textarea id="io" aria-label="設定文字" spellcheck="false" autocomplete="off"></textarea>
+    <div class="bar"><button id="copy">複製</button><button class="go" id="imp">匯入</button><button id="reset">全部回到範例值</button><span class="ioMsg" id="ioMsg" role="status"></span></div>
+    </details>
+    </details>
+    <button type="button" class="in-fold" id="inFold">收起輸入</button>
   </div>
 
   <div class="panel res">
@@ -381,46 +436,13 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
       <p class="hint" id="dropNote" style="margin:8px 0"></p>
       <p class="hint" id="crWarn" role="status" hidden style="margin:0 0 8px"></p>
     </div>
-    <div class="res-bars">
-      <p class="legend" aria-hidden="true"><span><i class="lg-best"></i>最佳</span><span><i class="lg-win"></i>贏過基準</span><span><i class="lg-base"></i>基準關卡</span><span>關卡下方是平均打幾下</span></p>
-      <div id="rows"></div>
-      <button class="more" id="more" aria-expanded="false" aria-controls="rows">顯示全部</button>
-      <details class="adv" id="cmpFold"><summary>連掉落的大砲一起比兩關</summary>
-        <div class="vf cp3"><label>關卡<select id="cmpA"></select></label><label>和這關比<select id="cmpB"></select></label><label>掛幾天<input type="number" id="cmpD" inputmode="decimal" min="0" step="1" value="7"></label></div>
-        <div class="vo" id="cmpOut" aria-live="polite"></div>
-      </details>
+    <div class="next" id="nextCard" aria-live="polite"><p class="hint">計算中…</p></div>
+    <div class="strip-box">
+      <p class="legend" aria-hidden="true"><span><i class="sg-top"></i>最划算</span><span><i class="sg-a"></i>差 5% 內</span><span><i class="sg-b"></i>差 5～15%</span><span><i class="sg-c"></i>差更多</span><span><i class="sg-no"></i>還沒過（填了過到第幾關才標）</span></p>
+      <div class="strip" id="strip" role="listbox" aria-label="各關每小時收益" tabindex="0"></div>
+      <div id="stripDet" aria-live="polite"></div>
     </div>
-  </div>
-</div></section>
-
-<section class="band" style="padding-top:0"><div class="wrap folds">
-  <details class="panel fold" id="wkFold">
-    <summary><h2>養成規劃</h2><span class="hint">每天點什麼：先賺喵幣，最後再衝關</span></summary>
-    <p class="sub">先點會多賺喵幣的，最後才點推關要的。算到結算那天，每一級都用得到。</p>
-    <div class="seg" role="radiogroup" aria-label="目標"><label><input type="radio" name="wkM" value="w"><span><b>衝週排名</b><small>每週結算前衝一次</small></span></label><label><input type="radio" name="wkM" value="t"><span><b>衝總排名</b><small>一直拉收益，最後才衝</small></span></label></div>
-    <div class="vf v4"><div class="tkt" id="wkW"><span>離週結算還有</span><div><label><input type="number" id="wkDay" inputmode="numeric" min="0" max="7" step="1" placeholder="7" aria-label="離週結算還有幾天"><i>天</i></label><label><input type="number" id="wkHr" inputmode="numeric" min="0" max="23" step="1" placeholder="0" aria-label="離週結算還有幾小時"><i>小時</i></label></div></div>
-      <label id="wkT">離總排名結算還有幾天<input type="number" id="wkAll" inputmode="numeric" min="0" max="365" step="1" placeholder="不知道可不填"></label>
-      <label>手上的喵幣<input type="text" id="wkG" autocomplete="off" placeholder="例如 1.1M"></label>
-      <label>目前過到第幾關<input type="number" id="pMax" inputmode="numeric" min="1" max="150" step="1" placeholder="例如 45"></label></div>
-    <p class="hint" id="wkProg" role="status" hidden></p>
-    <div class="vo" id="wkOut" aria-live="polite"></div>
-  </details>
-  <details class="panel fold" id="tkFold">
-    <summary><h2>貓條怎麼用</h2><span class="hint">換喵幣、抽大砲還是抽戰車</span></summary>
-    <p class="sub">比較到週結算那天，貓條怎麼用推得最遠。這段時間掛機賺的喵幣會一起算進去。角色和裝備用上面填的。</p>
-    <div class="vf v4"><div class="tkt"><span>離週結算還有</span><div><label><input type="number" id="tkDay" inputmode="numeric" min="0" max="7" step="1" placeholder="0" aria-label="離週結算還有幾天"><i>天</i></label><label><input type="number" id="tkHr" inputmode="numeric" min="0" max="23" step="1" placeholder="0" aria-label="離週結算還有幾小時"><i>小時</i></label></div></div>
-      <label>手上的貓條<input type="number" id="tk" inputmode="numeric" min="0" step="50" placeholder="例如 5000"></label>
-      <label>每天大約拿到多少貓條<input type="number" id="tkD" inputmode="numeric" min="0" step="50" placeholder="例如 500"></label>
-      <label>手上的喵幣<input type="text" id="tkG" autocomplete="off" placeholder="例如 1.1M，可不填"></label></div>
-    <div class="tks" id="tkS"></div>
-    <details class="adv"><summary>手上的裝備數量（影響不大，可以不填）</summary>
-      <p class="hint" style="margin-top:0">照裝備頁每一格的數字填，例如 3/5 填 3。5 個會合成 1 個下一級。</p>
-      <div id="tkInv"></div>
-    </details>
-    <p class="hint" id="tkProg" role="status" hidden></p>
-    <div class="vo" id="tkOut" aria-live="polite"></div>
-  </details>
-  <details class="panel fold" id="pushFold">
+  <details class="panel fold" id="pushFold" open>
     <summary><h2>推關與配點</h2><span class="hint">每關通關率、推薦點法、升級費用</span></summary>
     <p class="sub">照你的屬性算每關的通關率。「能推到」是單場通關率 0.5% 以上的最高關，平均 200 場內會過一次。</p>
     <div class="kp k2" id="pushSum" aria-live="polite"></div>
@@ -475,27 +497,42 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
     </div>
     </details>
     <div class="vo" id="manOut" aria-live="polite"></div>
-    <details class="adv"><summary>進階設定（怪的強度）</summary>
-      <p class="hint" style="margin-top:0">錄影量到你每秒開 1.7 槍、怪每秒打 1.5 輪，所以怪的速度是 0.8824。第 55 關以後照第 51～54 關的漲幅往後算：王血量每關 ×1.04、攻擊每關 ×1.015，整十關那一關改成血量 ×1.2、攻擊 ×1.15。遊戲改版或數字對不上時再調。</p>
-      <div class="vf v4" style="margin-top:8px">
-        <label>怪的速度<input type="number" id="pR" inputmode="decimal" min="0.05" step="0.05"></label>
-        <label>王血量每關成長 %<input type="number" id="pGrow" inputmode="decimal" min="0" step="1"></label>
-        <label>整十關血量一次漲 %<input type="number" id="pHJ" inputmode="decimal" min="0" step="1"></label>
-        <label>小怪攻擊每關成長 %<input type="number" id="pAGrow" inputmode="decimal" min="0" step="0.5"></label>
-        <label>整十關小怪攻擊一次漲 %<input type="number" id="pAJ" inputmode="decimal" min="0" step="1"></label>
-      </div>
+  </details>
+  <details class="panel fold" id="moreTools"><summary><h2>更多工具</h2><span class="hint">養成規劃、貓條、每關收益長條、兩關比較、驗證收益</span></summary>
+  <details class="panel fold" id="wkFold">
+    <summary><h2>養成規劃</h2><span class="hint">每天點什麼：先賺喵幣，最後再衝關</span></summary>
+    <p class="sub">先點會多賺喵幣的，最後才點推關要的。算到結算那天，每一級都用得到。</p>
+    <div class="seg" role="radiogroup" aria-label="目標"><label><input type="radio" name="wkM" value="w"><span><b>衝週排名</b><small>每週結算前衝一次</small></span></label><label><input type="radio" name="wkM" value="t"><span><b>衝總排名</b><small>一直拉收益，最後才衝</small></span></label></div>
+    <div class="vf v4"><div class="tkt" id="wkW"><span>離週結算還有</span><div><label><input type="number" id="wkDay" inputmode="numeric" min="0" max="7" step="1" placeholder="7" aria-label="離週結算還有幾天"><i>天</i></label><label><input type="number" id="wkHr" inputmode="numeric" min="0" max="23" step="1" placeholder="0" aria-label="離週結算還有幾小時"><i>小時</i></label></div></div>
+      <label id="wkT">離總排名結算還有幾天<input type="number" id="wkAll" inputmode="numeric" min="0" max="365" step="1" placeholder="不知道可不填"></label>
+    </div>
+    <p class="hint" id="wkProg" role="status" hidden></p>
+    <div class="vo" id="wkOut" aria-live="polite"></div>
+  </details>
+  <details class="panel fold" id="tkFold">
+    <summary><h2>貓條怎麼用</h2><span class="hint">換喵幣、抽大砲還是抽戰車</span></summary>
+    <p class="sub">比較到週結算那天，貓條怎麼用推得最遠。這段時間掛機賺的喵幣會一起算進去。角色和裝備用上面填的。</p>
+    <div class="vf v4"><div class="tkt"><span>離週結算還有</span><div><label><input type="number" id="tkDay" inputmode="numeric" min="0" max="7" step="1" placeholder="0" aria-label="離週結算還有幾天"><i>天</i></label><label><input type="number" id="tkHr" inputmode="numeric" min="0" max="23" step="1" placeholder="0" aria-label="離週結算還有幾小時"><i>小時</i></label></div></div>
+      <label>手上的貓條<input type="number" id="tk" inputmode="numeric" min="0" step="50" placeholder="例如 5000"></label>
+      <label>每天大約拿到多少貓條<input type="number" id="tkD" inputmode="numeric" min="0" step="50" placeholder="例如 500"></label>
+      <label>手上的喵幣<input type="text" id="tkG" autocomplete="off" placeholder="例如 1.1M，可不填"></label></div>
+    <div class="tks" id="tkS"></div>
+    <details class="adv"><summary>手上的裝備數量（影響不大，可以不填）</summary>
+      <p class="hint" style="margin-top:0">照裝備頁每一格的數字填，例如 3/5 填 3。5 個會合成 1 個下一級。</p>
+      <div id="tkInv"></div>
     </details>
+    <p class="hint" id="tkProg" role="status" hidden></p>
+    <div class="vo" id="tkOut" aria-live="polite"></div>
   </details>
-  <details class="panel fold" id="stFold">
-    <summary><h2>關卡資料</h2><span class="hint">每關喵幣和血量，可以自己改</span></summary>
-    <p class="sub">每個人都一樣，血量填好第 9～54 關，喵幣填好第 9～54 關。第 45～54 關的喵幣是照規律推算的，第 58 關的通關獎勵對得上這個規律。第 32～41 關每隻怪的喵幣每關多 5%，第 37～41 關照這個規律算，和遊戲顯示對得上。第 42 關起改成每關多 4%，第 43、44 關用放置獎勵核對過。血量空著會照前後關卡補上，顯示成灰字。最後三欄是這關要變快，需要多少爆擊率或攻擊力。</p>
-    <div class="scroll" role="region" aria-label="關卡資料表" tabindex="0"><table id="stT">
-      <thead><tr><th>關卡</th><th>喵幣<small>／關</small></th><th>王血量</th><th>小怪血量</th><th class="calc">王不爆擊</th><th class="calc">平均下數</th><th class="calc">秒<small>／關</small></th><th class="calc">每小時</th><th class="calc">贏基準<small>需爆擊</small></th><th class="calc">王少打一下<small>需攻擊</small></th><th class="calc">整關一下秒<small>需攻擊</small></th><th class="sr-th"><span class="sr">刪除</span></th></tr></thead>
-      <tbody id="tbl"></tbody>
-    </table></div>
-    <div class="bar"><button class="go" id="add">＋ 新增關卡</button><button id="resetSt">還原預設關卡資料</button><label class="grow" for="grow">血量成長率（兩邊都沒資料時用）<span class="fx u" style="width:5.5em"><input type="number" id="grow" inputmode="decimal" min="0" step="1"><i>%</i></span></label></div>
-  </details>
-  <div class="two">
+  <details class="panel fold" id="barsFold"><summary><h2>每關收益長條</h2><span class="hint">和基準關卡比</span></summary><div class="res-bars">
+      <p class="legend" aria-hidden="true"><span><i class="lg-best"></i>最佳</span><span><i class="lg-win"></i>贏過基準</span><span><i class="lg-base"></i>基準關卡</span><span>關卡下方是平均打幾下</span></p>
+      <div id="rows"></div>
+      <button class="more" id="more" aria-expanded="false" aria-controls="rows">顯示全部</button>
+  </div></details>
+      <details class="panel fold" id="cmpFold"><summary><h2>連掉落的大砲一起比兩關</h2></summary>
+        <div class="vf cp3"><label>關卡<select id="cmpA"></select></label><label>和這關比<select id="cmpB"></select></label><label>掛幾天<input type="number" id="cmpD" inputmode="decimal" min="0" step="1" value="7"></label></div>
+        <div class="vo" id="cmpOut" aria-live="polite"></div>
+      </details>
     <details class="panel fold" id="vFold">
       <summary><h2>驗證收益</h2><span class="hint">用商店或放置獎勵核對</span></summary>
       <p class="sub">商店的喵幣是最佳關卡 3／6／12 小時的產量，12 小時那格最準。</p>
@@ -511,12 +548,7 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
     <div class="f" style="margin-top:10px"><label for="vGold" id="vGoldL">喵幣</label><input type="text" id="vGold" autocomplete="off" placeholder="例如 7.2M"></div>
     <div class="vo" id="vOut" aria-live="polite"></div>
     </details>
-    <details class="panel fold" id="ioFold">
-      <summary><h2>分享設定</h2><span class="hint">複製給別人，或匯入別人的設定</span></summary>
-      <p class="sub">按「複製」把文字傳給朋友，對方貼進這格按「匯入」，就會有一樣的屬性和關卡資料。</p>
-    <textarea id="io" aria-label="設定文字" spellcheck="false" autocomplete="off"></textarea>
-    <div class="bar"><button id="copy">複製</button><button class="go" id="imp">匯入</button><button id="reset">全部回到範例值</button><span class="ioMsg" id="ioMsg" role="status"></span></div>
-    </details>
+  </details>
   </div>
 </div></section>
 
@@ -593,6 +625,8 @@ function norm(v,keepStages){
   s.dataV=8;return s;
 }
 let S=clone(DEF);
+/* 手機：有存檔就把輸入縮成一行摘要（第一次開的人要先填） */
+const HAD_SAVE=(()=>{try{return localStorage.getItem(KEY)!==null}catch(e){return false}})();
 try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&typeof v==='object'&&Array.isArray(v.stages))S=norm(v,!!v.dataV)}catch(e){}
 const $=id=>document.getElementById(id);
 const K=v=>v>=1e6?(v/1e6).toFixed(2)+'M':v>=1000?(v/1000).toFixed(1)+'K':String(Math.round(v));
@@ -812,12 +846,26 @@ function renderSettings(){
   RID.forEach((id,i)=>{const el=$(id),v=String(S.pRatL[i]);if(document.activeElement!==el&&el.value!==v)el.value=v});
   renderAlloc();
 }
+/* 關卡色條：顏色＝和最划算那關比的每小時收益；還沒過的關標紅（填了過到第幾關才標） */
+let stripSel=null,stripBest=null,stripPick=false;
+const stripCls=(o,best,mx)=>mx>0&&o.x.s>mx?'no':o===best?'top':o.r/best.r>=0.95?'a':o.r/best.r>=0.85?'b':'c';
+function renderStrip(RG,best,P){
+  const box=$('strip');
+  if(!(best&&best.r>0)){patch(box,'');setH($('stripDet'),'');return}
+  const mx=N(S.pMax)>0?N(S.pMax):0;
+  if(!stripPick||stripSel==null||!RG.some(o=>o.x.s===stripSel)){stripSel=best.x.s;stripPick=false}
+  patch(box,RG.map(o=>`<button type="button" role="option" data-s="${o.x.s}" data-c="${stripCls(o,best,mx)}" aria-selected="${o.x.s===stripSel}">${o.x.s}</button>`).join(''));
+  const o=RG.find(q=>q.x.s===stripSel),k=kpm(o.x,P).k,w=winRate(o.x.s,pushP(S));
+  setH($('stripDet'),`<div class="kp"><div class="main-k"><span>第 ${o.x.s} 關每小時</span><strong>${K(o.r)}</strong></div><div><span>每分鐘擊殺</span><strong>${Math.round(k)} 隻</strong></div><div><span>單場通關率</span><strong>${pct2(w)}</strong></div><div><span>每隻喵幣</span><strong>${K(o.x.g/4)}</strong></div></div>`+
+    (mx>0&&o.x.s>mx?'<p class="hint">這關你還沒過，要先打過才能掛。</p>':''));
+  if(stripBest!==best.x.s){stripBest=best.x.s;const e=box.querySelector(`[data-s="${best.x.s}"]`);if(e)box.scrollLeft=e.offsetLeft-box.offsetLeft-box.clientWidth/2+e.offsetWidth/2}
+}
 function renderResults(){
   const P=eff(S),{R,RG,base,best,anyOne}=solve(P);
   if(!R.length){
-    setH($('headline'),'還沒有關卡');setT($('baseNote'),'到下方「關卡資料」按「新增關卡」或「還原預設關卡資料」。');
+    setH($('headline'),'還沒有關卡');setT($('baseNote'),'到「設定」裡的「關卡資料」按「新增關卡」或「還原預設關卡資料」。');
     for(const k of['kRate','kVs','kIdle'])setT($(k),'—');$('crWarn').hidden=true;
-    patch($('rows'),'');patch($('tbl'),'');$('more').hidden=true;$('dropNote').hidden=true;setH($('vOut'),'還沒有關卡。');$('vSt').innerHTML='';last.delete($('vSt'));return}
+    patch($('rows'),'');patch($('tbl'),'');$('more').hidden=true;$('dropNote').hidden=true;setH($('vOut'),'還沒有關卡。');$('vSt').innerHTML='';last.delete($('vSt'));renderStrip([],null,null);return}
   const ok=best.r>0,max=Math.max(...R.map(o=>o.r),1),r0=base.r||1;
   setH($('headline'),ok?`掛<b>第 ${best.x.s} 關</b>最划算`:!R.some(o=>hpOK(o.x))?'關卡缺血量資料，到「關卡資料」至少填一關的王和小怪血量':'攻擊力要大於 0 才算得出來');
   setT($('baseNote'),!ok?'':anyOne?`基準：第 ${base.x.s} 關（攻擊力 ${K(N(P.atk))} 能一下秒每隻怪的最高關）`:'攻擊力還沒辦法一下秒任何一關，基準暫用第一關');
@@ -841,7 +889,7 @@ function renderResults(){
       `<td class="calc" data-l="王不爆擊">${x.b>0?bossN(x,P)+' 下':'—'}</td><td class="calc" data-l="平均下數">${Number.isFinite(o.h)?o.h.toFixed(2):'—'}</td><td class="calc" data-l="秒／關">${Number.isFinite(o.t)?o.t.toFixed(3):'—'}</td>`+
       `<td class="calc" data-l="每小時">${x.g>0?K(o.r):'—'}</td><td class="calc" data-l="贏基準需爆擊">${need(o.x,base.x,P)}</td><td class="calc" data-l="王少打一下需攻擊">${lessOne(x,P)}</td><td class="calc" data-l="整關一下秒需攻擊">${!hpOK(x)?'—':one(x,P)?'已達成':K(Math.max(x.b,G.mobs?x.m:0))}</td>`+
       `<td><button class="del" data-del="${x.i}" aria-label="刪除${L}">刪除</button></td></tr>`}).join(''));
-  renderVerify(RG,best,P);renderCmp(RG,best,P);
+  renderStrip(RG,best,P);renderVerify(RG,best,P);renderCmp(RG,best,P);
 }
 
 /* ===== 模擬推關 =====
@@ -1137,7 +1185,7 @@ const tiles=(R,R0)=>{const d=(a,b)=>R0&&a-b?`<small class="dl">${a>b?'+':''}${a-
   return `<div class="main-k"><span>能推到</span><strong>${stg(R.reach)}${d(R.reach,R0?.reach)}</strong></div><div><span>全爆擊極限</span><strong>${stg(R.ceil)}${d(R.ceil,R0?.ceil)}</strong></div>`};
 let pushT=0;
 function renderPush(){
-  try{renderPush0();simSync()}finally{document.querySelectorAll('.busy').forEach(e=>e.classList.remove('busy'))}}
+  try{renderPush0();simSync()}finally{document.querySelectorAll('#pushSum,#planOut,#manOut,#aRes,#tgtOut').forEach(e=>e.classList.remove('busy'))}}
 function renderPush0(){
   if(!$('pushFold').open)return;
   const P=pushP(S);
@@ -1215,7 +1263,8 @@ function renderMan(R,rec){
 }
 function schedulePush(){clearTimeout(pushT);if($('pushFold').open)document.querySelectorAll('#pushSum,#planOut,#manOut,#aRes,#tgtOut').forEach(e=>e.classList.add('busy'));pushT=setTimeout(renderPush,150)}
 
-function all(){renderSettings();renderResults();schedulePush();syncTk();scheduleTk();scheduleWk();if(!ioDirty&&document.activeElement!==$('io'))$('io').value=JSON.stringify(S);save()}
+function all(){{const L=lvOf(),SN={atk:'攻',hp:'生',cr:'爆擊',cd:'爆傷'};setT($('inSum'),MK.map(k=>`${SN[k]} ${L[k]}`).join('・')+'　✎ 改')}
+renderSettings();renderResults();schedulePush();syncTk();scheduleTk();scheduleWk();if(!ioDirty&&document.activeElement!==$('io'))$('io').value=JSON.stringify(S);save()}
 
 for(const k of INPUTS){const el=$(k);
   el.addEventListener('input',()=>{const v=el.value;if(v!==''){S[k]=k in LVK?fromLv(k,N(v)):N(v);all()}});
@@ -1226,9 +1275,10 @@ for(const k of INPUTS){const el=$(k);
 document.addEventListener('wheel',e=>{const t=e.target;if(t instanceof HTMLInputElement&&t.type==='number'&&t===document.activeElement)t.blur()},{passive:true});
 /* 屬性面板裡按 Enter 跳到下一格，最後一格收起鍵盤 */
 document.querySelector('.gp').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;
-  const L=[...document.querySelectorAll('.gp input')],i=L.indexOf(e.target);if(i<0)return;e.preventDefault();
+  const L=[...document.querySelectorAll('.gp input')].filter(e=>e.checkVisibility()),i=L.indexOf(e.target);if(i<0)return;e.preventDefault();
   if(L[i+1]){L[i+1].focus();L[i+1].select()}else e.target.blur()});
 $('more').addEventListener('click',()=>{showAll=!showAll;all();if(!showAll)$('rows').scrollIntoView({block:'nearest'})});
+$('strip').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;stripSel=Number(b.dataset.s);stripPick=true;renderResults()});
 $('cmpA').addEventListener('change',e=>{CMP.a=e.target.value;renderResults()});$('cmpB').addEventListener('change',e=>{CMP.b=e.target.value;renderResults()});$('cmpD').addEventListener('input',renderResults);
 $('vSt').addEventListener('change',e=>{S.vSt=e.target.value==='best'?'best':N(e.target.value);all()});
 $('vSrc').addEventListener('change',e=>{S.vSrc=e.target.value==='idle'?'idle':'shop';all()});
@@ -1584,15 +1634,19 @@ function*wkGen(){
   return{...best,c,r0:r0.r,s0:r0.s}}
 function wkPlan(){const g=wkGen();let v;do v=g.next();while(!v.done);return v.value}
 const wkWhen=(d,c)=>d<=0?'現在':d===c.H&&c.D>=2?'結算前半天':d%1?`${Math.round(d*24)} 小時後`:`${d} 天後`;
-function wkHtml(o){
+function wkRec(o){
   const{rows,c}=o,f=rows[0],L0=c.L0,up=f.lv!==L0&&MK.some(k=>f.lv[k]>L0[k]),dr=f.r-o.r0;
   const far=f.st>c.mx?`第 ${f.st} 關你還沒過，但點完單場有 5% 以上，先過了再掛。`:'';
-  let h=tkSample()?'<p class="pm"><span class="bad">上面的角色和裝備還是範例，先改成你的再看。</span></p>':'';
+  let h=tkSample()?'<p class="pm"><span class="bad">角色和裝備還是範例，先改成你的再看。</span></p>':'';
   if(!(N(S.pMax)>0))h+=`<p class="hint">沒填過到第幾關，先當作第 ${c.mx} 關。</p>`;
   h+=`<div class="pcard rec"><p class="pt">現在先點</p>`+(up?`<div class="tkp"><dl>${MK.map(k=>`<div class="${f.lv[k]>L0[k]?'up':''}"><dt>${MNAME[k]}</dt><dd>${f.lv[k]>L0[k]?`Lv.${L0[k]} → <b>Lv.${f.lv[k]}</b>`:`Lv.${L0[k]} 先不動`}</dd></div>`).join('')}</dl></div>`:'<p class="pm">手上的喵幣還不夠，先存著。</p>')+
     `<p class="pm">${up?`花 <b>${gameFmt(f.cost)}</b>${f.left>=1e4?`，剩 ${gameFmt(f.left)} 先存著`:''}。`:''}掛第 <b>${f.st}</b> 關，每小時 <b>${K(f.r)}</b>${up&&dr>0?`（現在 ${K(o.r0)}）`:''}。${far}</p>`+
     (c.open&&dr>0?`<p class="hint">多賺的部分大約 ${Math.ceil(f.cost/(dr*24*WK_EFF))} 天回本。離總排名結算比這短的話，填上天數再看，點法會不一樣。</p>`:'')+
     (up?'<p class="hint">點完看一下遊戲掛的是不是這一關，不是的話自己換過去。</p>':'')+'</div>';
+  return h;
+}
+function wkHtml(o){
+  const{rows,c}=o,L0=c.L0;let h=wkRec(o);
   if(c.open)return h+'<span class="hint">不知道哪天結算時，只挑最賺喵幣的點法，生命先不動。填上天數，就會算每天點到幾級、哪天開始補生命、最後能推到第幾關。</span>';
   const L=rows[rows.length-1].lv,P=pushP(lvStats(L)),n=o.reach,k=clearTime(n,P,winRate(n,P));
   h+=`<div class="kp k2"><div class="main-k"><span>結算時能推到</span><strong>${stg(n)}</strong></div><div><span>到結算共有喵幣</span><strong>${gameFmt(o.tot)}</strong></div></div>`+
@@ -1602,13 +1656,13 @@ function wkHtml(o){
     `<span class="hint">一天算 ${(24*WK_EFF).toFixed(1)} 小時掛機${c.D>=2?'，最後半天留給推關':''}。裝備用現在的，抽到更好的、或每天復盤時，把等級、裝備和喵幣改成實際的再看一次。第 55 關以後的怪和喵幣是照前面的規律推算，天數越長誤差越大。${L.cr>=LVMAX.cr?'爆擊率點滿後的新能力還沒有資料，沒有算進去。':''}</span>`}
 let wkRunId=0,wkT=0;const wkProg=s=>{const e=$('wkProg');setT(e,s);e.hidden=!s};
 function renderWk(){
-  if(!$('wkFold').open)return;const out=$('wkOut'),id=++wkRunId,say=h=>{out.classList.remove('busy');setH(out,h)};
-  if(!(atkOf(S)>0)||!(hpOf(S)>0))return say('先在上面填攻擊力和生命值。');
+  const out=$('wkOut'),nx=$('nextCard'),id=++wkRunId,say=(h,r)=>{out.classList.remove('busy');nx.classList.remove('busy');setH(out,h);setH(nx,r===undefined?h:r)};
+  if(!(atkOf(S)>0)||!(hpOf(S)>0))return say('先填攻擊力和生命值。');
   if(String(S.pGold).trim()&&!parseGold(S.pGold))return say('<span class="bad">看不懂手上的喵幣，請填 45M 或 800K 這類寫法。</span>');
   if(S.wkM==='t'&&S.wkAll===''&&!budgetV())return say('填手上有多少喵幣，就會算怎麼點最賺。');
-  const g=wkGen(),step=()=>{if(id!==wkRunId)return;const t0=performance.now();let v;do v=g.next();while(!v.done&&performance.now()-t0<40);
-    if(v.done){wkProg('');say(wkHtml(v.value))}else{wkProg('計算中…');setTimeout(step,0)}};step()}
-function scheduleWk(){clearTimeout(wkT);wkRunId++;if(!$('wkFold').open)return;$('wkOut').classList.add('busy');wkProg('計算中…');wkT=setTimeout(()=>{wkProg('');renderWk()},400)}
+  out.classList.add('busy');nx.classList.add('busy');const g=wkGen(),step=()=>{if(id!==wkRunId)return;const t0=performance.now();let v;do v=g.next();while(!v.done&&performance.now()-t0<40);
+    if(v.done){wkProg('');say(wkHtml(v.value),wkRec(v.value))}else{wkProg('計算中…');setTimeout(step,0)}};step()}
+function scheduleWk(){clearTimeout(wkT);wkRunId++;$('wkOut').classList.add('busy');$('nextCard').classList.add('busy');wkProg('計算中…');wkT=setTimeout(()=>{wkProg('');renderWk()},400)}
 /* 輸入區只建一次，之後只同步數值 */
 setH($('tkS'),[0,1].map(t=>`<fieldset><legend>召喚${EQK[t]}</legend><label>等級<input type="number" inputmode="numeric" min="1" max="15" data-s="sLv,${t}"></label><label>已抽<input type="number" inputmode="numeric" min="0" data-s="sXp,${t}"></label><label>升級要抽<input type="number" inputmode="numeric" min="0" placeholder="看召喚頁" data-s="sNeed,${t}"></label></fieldset>`).join(''));
 setH($('tkInv'),[0,1].map(t=>`<p class="pt2">${EQK[t]}</p><div class="tinv">${EQA.map((_,i)=>`<label>${eqName(t,i).replace(EQK[t],'')}<input type="number" inputmode="numeric" min="0" data-s="inv,${t},${i}"></label>`).join('')}</div>`).join(''));
@@ -1626,12 +1680,16 @@ for(const id of['tkG','wkG'])$(id).addEventListener('input',e=>{S.pGold=e.target
 $('wkAll').addEventListener('input',e=>{const v=e.target.value;S.wkAll=v===''?'':Math.min(365,Math.max(0,Math.floor(N(v))));all()});
 $('pMax').addEventListener('input',e=>{const v=Math.floor(N(e.target.value));S.pMax=v>0?Math.min(150,v):'';all()});
 document.querySelectorAll('[name=wkM]').forEach(el=>el.addEventListener('change',()=>{S.wkM=el.value;all()}));
-$('wkFold').addEventListener('toggle',scheduleWk);$('wkFold').addEventListener('focusout',syncTk);
+$('wkFold').addEventListener('focusout',syncTk);
 $('tkFold').addEventListener('input',e=>{const el=e.target;if(!el.dataset.s)return;const[o,i]=sRef(el),k=el.dataset.s.split(',')[0];if(el.value===''&&k!=='inv'&&k!=='sNeed')return;
   let v=Math.max(0,Math.floor(N(el.value)));if(k==='sLv'){v=Math.min(15,Math.max(1,v));const t=el.dataset.s.split(',')[1];if(v!==S.sLv[t]){S.sXp[t]=0;S.sNeed[t]=NEED[v]||0}}o[i]=v;all()});
 $('tkFold').addEventListener('focusout',syncTk);
 $('tkFold').addEventListener('toggle',scheduleTk);
-Object.assign(window,{wkPlan,wkCtx,eqUnit,cmpRow,DROP,dropN,bossNeed,fightOnce,grind,winIf,tkGen,sumTab,sumBase,sumVal,costTo2:pcost,winP,bestAt,lvFor,planCtx,lvOf,lvStats,idleOf,pcost,winMC,simDraw3,tkOptions,tkBud,tkEval,eqIdx,plans,pushP,clearTime,winRate,pushStage,allCrit,pushReach,planBuild,planGreedy,costTo,manLv,costForStage,fightT,rng32,SIM});
+{const gp=document.querySelector('.gp');gp.classList.toggle('collapsed',HAD_SAVE);
+ const sync=()=>$('inSum').setAttribute('aria-expanded',String(!gp.classList.contains('collapsed')));
+ $('inSum').addEventListener('click',()=>{gp.classList.remove('collapsed');sync();$('atk').focus()});
+ $('inFold').addEventListener('click',()=>{gp.classList.add('collapsed');sync();window.scrollTo(0,0)});sync()}
+Object.assign(window,{wkPlan,wkCtx,eqUnit,cmpRow,DROP,dropN,bossNeed,fightOnce,grind,winIf,tkGen,sumTab,sumBase,sumVal,costTo2:pcost,winP,bestAt,lvFor,planCtx,lvOf,lvStats,idleOf,pcost,winMC,simDraw3,tkOptions,tkBud,tkEval,eqIdx,plans,pushP,clearTime,winRate,pushStage,allCrit,pushReach,planBuild,planGreedy,costTo,manLv,costForStage,fightT,rng32,SIM,solve,eff});
 all();
 }
 </script>
