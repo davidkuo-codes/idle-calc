@@ -1129,10 +1129,12 @@ function planBuild(budget,useCr,quick){
   planMemo.set(key,out);return out}
 /* 點完後掛機：最划算關卡和每小時喵幣（掛機模型，爆擊 >50% 時偏高） */
 function idleOf(Q){const b=solve(eff(Q)).best;return b?{s:b.x.s,r:b.r}:{s:0,r:0}}
-/* 下一筆錢：攻擊、爆擊率、爆傷一起搭配，找花最少錢、每小時多 100000/3（商店 3 小時多 0.1M）的點法；生命值另外單獨試（掛機收益跟生命值無關，通常找不到）。
+/* 下一筆錢：攻擊、爆擊率、爆傷一起搭配，找花最少錢、讓商店 3 小時的數字跳到下一個 0.1M 的點法（遊戲顯示無條件捨去，例如 2.97M 顯示 2.9M，點到 3.04M 顯示 3.0M 就算）；生命值另外單獨試（掛機收益跟生命值無關，通常找不到）。
    每關每分鐘殺幾隻只跟攻擊、爆擊率、爆傷有關。爆擊率固定時骰子結果的順序固定，攻擊或爆傷越高每下傷害只會更高，殺的數量不會變少；
    所以每個爆擊率等級，爆傷越高、要的攻擊等級越低（一條階梯），沿著階梯找這個爆擊率下最便宜的組合。爆擊率會讓殺的數量上下跳，每一級都要算。
    先用單項、按比例分錢粗抓一個花費上限，超過上限的組合不算；收益算法和 idleOf 相同，只是不算用不到的平均打幾下。 */
+/* 每小時至少要賺多少：商店 3 小時的數字（無條件捨去到 0.1M）多一格 */
+const buyNeed=r0=>(Math.floor(r0*3/1e5)+1)*1e5/3;
 const buyMemo=new Map();
 function nextBuy(){
   const key=JSON.stringify([S.atk,S.hp,S.cr,S.cd,S.eqA,S.eqAp,S.eqH,S.eqHp,S.grow,S.stages]);
@@ -1144,7 +1146,7 @@ function nextBuy0(){const L0=lvOf(),X=stages().filter(x=>hpOK(x)&&x.g>0);
   const ok=lv=>{evals++;const P=eff(lvStats(lv));if(hit&&kOf(hit,P)*hit.g*15>=need)return true;for(const x of Xc)if(x!==hit&&kOf(x,P)*x.g*15>=need){hit=x;return true}return false};
   /* 點完的收益和關卡：和 idleOf 同一條算式（每關取最高、同分取前面那關），不算用不到的平均打幾下，快很多 */
   const full=lv=>{const P=eff(lvStats(lv));let r=0,s=0;for(const x of X){const v=kOf(x,P)*x.g*15;if(v>r){r=v;s=x.s}}return{r,s}},rOf=lv=>full(lv).r,same=(a,b)=>MK.every(k=>a[k]===b[k]);
-  const b0=(v=>v.r>0?v:idleOf(S))(full(L0)),r0=b0.r,need=r0+100000/3;
+  const b0=(v=>v.r>0?v:idleOf(S))(full(L0)),r0=b0.r,need=buyNeed(r0);
   let pick=null;const take=(lv,cost)=>{if(!pick||cost<pick.cost)pick={lv,cost};else if(cost===pick.cost&&!same(lv,pick.lv)){pick.r??=rOf(pick.lv);const r=rOf(lv);if(r>pick.r)pick={lv,cost,r}}};
   /* 單項：每項各自最少要點幾級（爆擊率會上下跳，這裡只是先抓個上限） */
   for(const k of MK){const cap=k==='cr'?LVMAX.cr-L0[k]:2000;if(cap<1)continue;
@@ -1337,7 +1339,7 @@ function renderBuy(){
   document.querySelectorAll('.gc.buy').forEach(e=>e.classList.remove('buy'));
   if(!(atkOf(S)>0&&hpOf(S)>0))return setH(box,T+'<p class="bm">先填攻擊力和生命值。</p>');
   const{r0,pick:p}=nextBuy();
-  if(!p)return setH(box,T+'<p class="bm">目前加點，商店 3 小時都多不到 0.1M，先存著。</p>');
+  if(!p)return setH(box,T+'<p class="bm">目前加點，商店 3 小時的數字都跳不到下一個 0.1M，先存著。</p>');
   const L0=lvOf(),up=MK.filter(k=>p.lv[k]>L0[k]),g=pGoldOf()?.v??0,ok=g>=p.cost,
     n=up.map(k=>`<span class="nw">${MNAME[k]} Lv.${L0[k]} → ${p.lv[k]}</span>`).join('、'),
     go=`改掛第 ${p.s} 關，每小時 ${K(p.r)}（+${K(p.r-r0)}）・商店 3 小時 ${gameFmt(r0*3)} → ${gameFmt(p.r*3)}`;
@@ -1772,7 +1774,7 @@ $('tkFold').addEventListener('toggle',scheduleTk);
  const sync=()=>$('inSum').setAttribute('aria-expanded',String(!gp.classList.contains('collapsed')));
  $('inSum').addEventListener('click',()=>{gp.classList.remove('collapsed');sync();$('atk').focus()});
  $('inFold').addEventListener('click',()=>{gp.classList.add('collapsed');sync();window.scrollTo(0,0)});sync()}
-Object.assign(window,{wkPlan,wkCtx,eqUnit,cmpRow,DROP,dropN,bossNeed,fightOnce,grind,winIf,tkGen,sumTab,sumBase,sumVal,costTo2:pcost,winP,bestAt,lvFor,planCtx,lvOf,lvStats,idleOf,pcost,winMC,simDraw3,tkOptions,tkBud,tkEval,eqIdx,plans,pushP,clearTime,winRate,pushStage,allCrit,pushReach,planBuild,planGreedy,costTo,manLv,costForStage,fightT,rng32,SIM,solve,eff,nextBuy,budgetV,pGoldOf,buyWait});
+Object.assign(window,{wkPlan,buyNeed,wkCtx,eqUnit,cmpRow,DROP,dropN,bossNeed,fightOnce,grind,winIf,tkGen,sumTab,sumBase,sumVal,costTo2:pcost,winP,bestAt,lvFor,planCtx,lvOf,lvStats,idleOf,pcost,winMC,simDraw3,tkOptions,tkBud,tkEval,eqIdx,plans,pushP,clearTime,winRate,pushStage,allCrit,pushReach,planBuild,planGreedy,costTo,manLv,costForStage,fightT,rng32,SIM,solve,eff,nextBuy,budgetV,pGoldOf,buyWait});
 all();
 }
 </script>
