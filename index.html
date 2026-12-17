@@ -295,6 +295,16 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
 #buyCard .bm{margin:0;font-size:15px;font-weight:700;color:#fff;overflow-wrap:anywhere}
 #buyCard .bs{margin:2px 0 0;font-size:13px;font-weight:500;color:#b9b0bd;overflow-wrap:anywhere}
 #buyCard .bs .nw{white-space:nowrap}
+#buyCard .rt{margin-top:4px}
+#buyCard .rt summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:13.5px;font-weight:700;color:var(--up)}
+#buyCard .rt table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}
+#buyCard .rt th,#buyCard .rt td{position:static;background:none;box-shadow:none;text-align:left;white-space:normal;padding:4px 3px;vertical-align:top;line-height:1.35}
+#buyCard .rt th{color:#b9b0bd;font-size:12px;font-weight:500;border-bottom:1px solid var(--gameln);vertical-align:bottom}
+#buyCard .rt td{color:#e4dde6;border-bottom:1px solid rgba(255,255,255,.07);font-family:inherit;font-variant-numeric:tabular-nums}
+#buyCard .rt tbody tr:last-child td{border-bottom:0}
+#buyCard .rt .rn{text-align:right;white-space:nowrap}
+#buyCard .rt td .nw{white-space:nowrap}
+#buyCard .rt tr.me td{color:var(--gold);font-weight:700}
 .gc.buy{outline:3px solid #f2b41b;outline-offset:2px}
 .strip-box{margin:4px 0 12px}
 .strip{display:flex;gap:3px;overflow-x:auto;padding:4px 2px 8px;scroll-behavior:smooth}
@@ -1162,11 +1172,12 @@ function nextBuy(){
 /* 商店數字跳 1～5 格各找最便宜的點法，挑回本最快的（花費 ÷ 每小時多賺；一樣快挑便宜的）。
    跳 k 格最便宜的點法如果已經跳到 k+1 格，它也是 k+1 格最便宜的，不用重算 */
 const PAYK=5,payH=o=>o.pick.cost/(o.pick.r-o.r0);
-function nextBuyPay(){let best=null,last=null;
+function nextBuyPay(){let best=null,last=null;const routes=[];
   for(let k=1;k<=PAYK;k++){if(last&&last.pick.r>=buyNeed(last.r0,k))continue;
-    const o=nextBuy0(k);if(!o.pick)return best||o;o.pick.k=k;last=o;
+    const o=nextBuy0(k);if(!o.pick)break;o.pick.k=k;last=o;routes.push(o.pick);
     if(!best||payH(o)<payH(best)-1e-9)best=o}
-  return best}
+  if(!best)return nextBuy0(1);
+  best.pick.routes=routes;return best}
 function nextBuy0(k=1){const L0=lvOf(),X=stages().filter(x=>hpOK(x)&&x.g>0);
   const kOf=(x,P)=>{const a=N(P.atk),c=Math.min(1,Math.max(0,N(P.cr)/100)),m=mult(P);if(!(a>0))return 0;return killK(x,a,c,m).k};
   let Xc=X,hit=null,evals=0;
@@ -1361,6 +1372,13 @@ function schedulePush(){clearTimeout(pushT);if($('pushFold').open)document.query
 
 /* 還差 left 喵幣、每小時賺 r0：要掛多久。r0 是 0 就不寫；不到 1 小時用分鐘，進位到 60 分鐘就寫 1 小時 */
 function buyWait(left,r0){if(!(r0>0))return'';const h=left/r0,m=Math.max(1,Math.ceil(h*60));return h<1?(m>=60?'約 1 小時':`約 ${m} 分鐘`):`約 ${h.toFixed(1)} 小時`}
+/* 其他路線：跳 1～5 格各自最便宜的點法（從現在起算），收合；重畫時保留展開狀態 */
+let routesOpen=false;
+function routesHTML(r0,p,L0){const R=p.routes||[];if(R.length<2)return'';const SN={atk:'攻',hp:'生',cr:'爆擊',cd:'爆傷'};
+  const rows=R.map(q=>`<tr${q===p?' class="me"':''}><td class="rn">${q===p?'★ ':''}${gameFmt(q.r*3)}</td><td>${MK.filter(k=>q.lv[k]>L0[k]).map(k=>`<span class="nw">${SN[k]} ${q.lv[k]}</span>`).join('・')}</td><td class="rn">${gameCeil(q.cost)}</td><td class="rn">${q.s}</td><td class="rn">${K(q.r)}</td><td class="rn">${Math.ceil(q.cost/(q.r-r0))}</td></tr>`).join('');
+  return`<details class="rt"${routesOpen?' open':''}><summary>看其他路線</summary><p class="bs">商店 3 小時的數字跳 1～5 格，各自最便宜的點法（花費從現在起算）；★＝回本最快，就是上面那筆。</p>`+
+    `<table><thead><tr><th class="rn">商店</th><th>點法（目標等級）</th><th class="rn">花費</th><th class="rn">關</th><th class="rn">每小時</th><th class="rn">回本<br>小時</th></tr></thead><tbody>${rows}</tbody></table></details>`}
+$('buyCard').addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('rt'))routesOpen=e.target.open},true);
 function renderBuy(){
   const box=$('buyCard'),T='<p class="bt">下一筆錢</p>';
   document.querySelectorAll('.gc.buy').forEach(e=>e.classList.remove('buy'));
@@ -1371,7 +1389,7 @@ function renderBuy(){
     n=up.map(k=>`<span class="nw">${MNAME[k]} Lv.${L0[k]} → ${p.lv[k]}</span>`).join('、'),
     go=`改掛第 ${p.s} 關，每小時 ${K(p.r)}（+${K(p.r-r0)}）・商店 3 小時 ${gameFmt(r0*3)} → ${gameFmt(p.r*3)}・約 ${Math.ceil(p.cost/(p.r-r0))} 小時回本`;
   for(const k of up){const card=$(k).closest('.gc');if(card)card.classList.add('buy')}
-  const tail=`<p class="bs">${n}</p><p class="bs">${go}</p>`;
+  const tail=`<p class="bs">${n}</p><p class="bs">${go}</p>`+routesHTML(r0,p,L0);
   if(ok)return setH(box,T+`<p class="bm">現在就點（花 ${gameFmt(p.cost)}）</p>`+tail);
   const w=buyWait(p.cost-g,r0);
   setH(box,T+`<p class="bm">存到 ${gameCeil(p.cost)} 再點（還差 ${gameCeil(p.cost-g)}${w?`，掛機${w}`:''}）</p>`+tail)}
