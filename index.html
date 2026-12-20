@@ -772,7 +772,9 @@ const hpOK=x=>x.b>0&&(G.mobs===0||x.m>0);
 const rate=(x,P)=>kpm(x,P).k*x.g*15;
 const one=(x,P)=>hpOK(x)&&x.b<=N(P.atk)&&(G.mobs===0||x.m<=N(P.atk));
 const atkOf=Q=>(N(Q.atk)+N(Q.eqA))*(1+N(Q.eqAp)/100),hpOf=Q=>(N(Q.hp)+N(Q.eqH))*(1+N(Q.eqHp)/100);
-const eff=Q=>({...Q,atk:atkOf(Q)});
+/* 掛機先捨去裝備加成後的小數，再算爆擊傷害。推關保留原算法。 */
+const idleAtk=Q=>Math.floor(atkOf(Q)+1e-9);
+const eff=Q=>({...Q,atk:idleAtk(Q)});
 function solve(P){
   const X=stages(),R=X.map(x=>hpOK(x)&&x.g>0?{x,r:rate(x,P),h:hits(x,P),t:240/kpm(x,P).k}:{x,r:0,h:NaN,t:NaN});
   if(!R.length)return{R};
@@ -871,7 +873,7 @@ const fmt=v=>Math.round(v).toLocaleString();
 function renderSettings(){
   for(const k of INPUTS){const el=$(k);if(document.activeElement!==el&&el.value!==shown(k))el.value=shown(k)}
   setH($('v_atk'),fmt(N(S.atk)));setH($('v_hp'),fmt(N(S.hp)));setH($('v_cr'),N(S.cr)+'%');setH($('v_cd'),fmt(N(S.cd))+'%');
-  const A=atkOf(S),H=hpOf(S);
+  const A=idleAtk(S),H=hpOf(S);
   setH($('tot'),`<div class="tl"><span>戰鬥攻擊力</span><b>${fmt(A)}</b></div>`+
     `<div class="tl" style="margin-top:4px"><span>戰鬥生命值</span><b>${fmt(H)}</b></div><div class="tf">對照戰鬥畫面的血條</div>`);
   /* 手誤提醒：只提示，不改玩家的輸入 */
