@@ -411,7 +411,16 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
       <div class="crit"><div id="critHit"></div>
       <div class="tf">可以對照戰鬥中爆擊跳出來的數字</div></div>
     </div>
-    <div id="advCritSlot" hidden><!-- 子專案 2b：高級暴擊兩項放這裡 --></div>
+    <div id="advCritSlot">
+      <p class="gt">高級暴擊<small id="advNote"></small></p>
+      <div class="gc"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="15" fill="none" stroke="#f2b41b" stroke-width="4"/><circle cx="24" cy="24" r="6" fill="#f2b41b"/><path d="M24 3v10M24 35v10M3 24h10M35 24h10" stroke="#f2b41b" stroke-width="4" stroke-linecap="round"/></svg></span>
+        <label class="gl" for="acr">高級暴擊率<small>填等級＝<b id="v_acr"></b></small></label>
+        <span class="fx pre lv"><i>Lv</i><input type="number" id="acr" inputmode="numeric" min="0" max="500" enterkeyhint="next"></span></div>
+      <div class="gc"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2l4 13 12-8-5 13 13 2-12 6 9 11-14-3-2 12-5-11-8 9 1-13-13-1 11-7-8-11 13 4z" fill="#f2b41b"/></svg></span>
+        <label class="gl" for="acd">高級暴擊傷害<small>填等級＝<b id="v_acd"></b></small></label>
+        <span class="fx pre lv"><i>Lv</i><input type="number" id="acd" inputmode="numeric" min="0" enterkeyhint="next"></span></div>
+      <p class="hint" id="advJudge"></p>
+    </div>
     <details class="adv" id="setFold"><summary>設定（怪的強度、關卡資料、分享）</summary>
     <details class="adv" id="advFold"><summary>進階設定（怪的強度）</summary>
       <p class="hint" style="margin-top:0">錄影量到你每秒開 1.7 槍、怪每秒打 1.5 輪，所以怪的速度是 0.8824。第 55 關以後照第 51～54 關的漲幅往後算：王血量每關 ×1.04、攻擊每關 ×1.015，整十關那一關改成血量 ×1.2、攻擊 ×1.15。遊戲改版或數字對不上時再調。</p>
@@ -464,12 +473,12 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
     <p class="sub">照你的屬性算每關的通關率。「能推到」是單場通關率 0.5% 以上的最高關，平均 200 場內會過一次。</p>
     <div class="kp k2" id="pushSum" aria-live="polite"></div>
     <div class="scroll" role="region" aria-label="各關通關率" tabindex="0" style="margin-top:8px"><table id="pushTbl">
-      <thead><tr><th>關卡</th><th>王血量</th><th>通關率</th><th>平均打幾場<small>要多久</small></th><th>到王至少剩<small>後面全爆才過</small></th></tr></thead>
+      <thead><tr><th>關卡</th><th>王血量</th><th>通關率</th><th>平均打幾場<small>要多久</small></th><th>到王至少剩<small>後面全<span data-cw="爆" data-ca="高級暴擊">爆</span>才過</small></th></tr></thead>
       <tbody></tbody>
     </table></div>
     <p class="hint" style="margin:6px 0 0">綠字是推得到的關。開局不好就重來比較省時，重來的不算一場。每關看到第幾下該重來，已經挑好最快的；想自己比較，看下面的「卡關怎麼刷」。</p>
     <h3 class="ph">卡關怎麼刷</h3>
-    <p class="sub">前幾下有爆擊才繼續打，沒爆就馬上重來，可以省很多時間。看到第幾下最划算，跟你重來的速度有關。</p>
+    <p class="sub">前幾下有<span data-cw="爆擊" data-ca="高級暴擊">爆擊</span>才繼續打，沒<span data-cw="爆" data-ca="高級暴擊">爆</span>就馬上重來，可以省很多時間。看到第幾下最划算，跟你重來的速度有關。</p>
     <div class="vf v4">
       <label>卡在第幾關<select id="gN"></select></label>
       <label>重來一次要幾秒<input type="number" id="pRe" inputmode="decimal" min="0" max="60" step="0.5"></label>
@@ -585,7 +594,7 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
     <li><b>推關模擬</b>：每關血量補滿，依序打 3 隻小怪再打王。你每秒開 1.7 槍，還活著的怪每秒一起攻擊 1.5 次；第一輪比你第一槍晚一點點，所以第一槍打死的怪不會出手。小怪血量是王的 1/5，王的攻擊是小怪的 3 倍。第 9～54 關的血量，和第 19、21、36、40～42、46、50～52 關的小怪攻擊來自遊戲畫面，其他照成長規律算。</li>
     <li><b>通關率</b>：不用模擬，直接照爆擊率把每一種打法的機率加起來，所以沒有誤差。和跑 2 萬場模擬比過 400 組，都對得上。</li>
     <li><b>能推到</b>：從第 1 關往上算，單場通關率 0.5% 以上的最高關（平均 200 場會過一次）。只看通關率，不受每場花幾秒影響。「平均打幾場」和「要多久」會比較「前幾下都爆擊才打」、「第一隻小怪幾下內沒打死就重來」和「不重來」，用最快的那種；重來一次要幾秒、最多看到第幾下，在「卡關怎麼刷」填。</li>
-    <li><b>全爆擊極限</b>：每一下都爆擊時打得過的最高關，也就是目前屬性運氣最好能到的地方。</li>
+    <li><b>全爆擊極限</b>：每一下都爆擊時打得過的最高關，也就是目前屬性運氣最好能到的地方（高級暴擊生效時是每一下都高級暴擊，標題會改成「全高級暴擊極限」）。</li>
     <li><b>推薦點法</b>：週排名看最高關卡，所以先求推得遠。把預算的各種分法都比過，挑能推最遠的；通關率也一樣高的，選掛機收益最高的。「不點爆擊率」和「也點爆擊率」各算一組放在一起比。「想推到第幾關」用同樣的方法反推最少要多少喵幣（會考慮點爆擊率）。</li>
     <li><b>養成規劃</b>：先估到結算共有多少喵幣，用「推薦點法」算出最後的配置，再從現在起一次一次買。只買最後配置裡用得到的等級，會多賺喵幣的先買，買不到更多收益了才補生命。一天算 20.4 小時掛機，期限 2 天以上會留最後半天推關。只掛過了的關，或單場通關率 5% 以上的關。</li>
     <li><b>貓條怎麼用</b>：抽 1 次 10 貓條；換喵幣一次 5,000 貓條，拿最佳關卡 3 小時的產量。到結算前掛機賺的喵幣也算進去，全部照推薦點法點完，再比能推到第幾關。差不到 0.3 關就優先抽卡，因為召喚等級會留著；一樣遠的挑掛機賺最多的。抽卡照遊戲公布的機率一抽一抽模擬，召喚升級就換下一級的機率，5 個相同的合成 1 個下一級，看最後最好的是哪一張。大砲和戰車的數值、Lv.1～15 的機率來自遊戲畫面，兩種召喚的機率相同。</li>
@@ -596,14 +605,16 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
 
 <script>
 {
-const DEF={atk:10450,hp:6000,cr:30,cd:50,eqA:1500,eqAp:0,eqH:2000,eqHp:0,
+const DEF={atk:10450,hp:6000,cr:30,cd:50,acr:0,acd:0,eqA:1500,eqAp:0,eqH:2000,eqHp:0,
   grow:20,vSt:'best',vSrc:'shop',vSh:3,vH:3,vM:0,vGold:'',
   pR:0.881,pGrow:4,pHJ:20,pAGrow:1.5,pAJ:15,pRe:3,pGate:2,pTarget:'',pGold:'',pCr:false,pRatL:[4,4,0,1],pLv:['','','',''],tk:'',tkD:'',tkDay:'',tkHr:'',wkM:'w',wkAll:'',pMax:'',sLv:[5,2],sXp:[0,0],sNeed:[800,300],inv:[Array(20).fill(0),Array(20).fill(0)],
   stages:[[9,464,3480,696],[10,472,10440,2088],[11,480,12525,2505],[12,492,15030,3006],[13,504,18035,3607],[14,516,21640,4328],[15,528,25965,5193],[16,540,31155,6231],[17,552,37385,7477],[18,564,44860,8972],[19,576,53830,10766],[20,588,80745,16149],[21,600,88815,17763],[22,616,97695,19539],[23,632,107460,21492],[24,648,118205,23641],[25,664,130025,26005],[26,680,143025,28605],[27,696,157325,31465],[28,712,173055,34611],[29,728,190360,38072],[30,744,247465,49493],[31,760,272210,54442],[32,800,299430,59886],[33,840,329370,65874],[34,884,362305,72461],[35,928,398535,79707],[36,976,438385,87677],[37,1024,482220,96444],[38,1076,530440,106088],[39,1128,583480,116696],[40,1184,700175,140035],[41,1244,756185,151237],[42,1292,816675,163335],[43,1344,882005,176401],[44,1396,952565,190513],[45,1452,1028770,205754],[46,1512,1111070,222214],[47,1572,1199955,239991],[48,1636,1295950,259190],[49,1700,1399625,279925],[50,1768,1679550,335910],[51,1840,1746730,349346],[52,1912,1816595,363319],[53,1988,1889255,377851],[54,2068,1964825,392965],[55,2152,2043415,408683],[56,2240,2125150,425030],[57,2328,2210155,442031],[58,2420,2298560,459712],[59,2516,2390500,478100],[60,2616,2868600,573720],[61,2708,2983340,596668],[62,2804,3102670,620534],[63,2904,3226775,645355],[64,3004,3355845,671169],[65,3108,3490075,698015],[66,3216,3629675,725935],[67,3328,3774860,754972],[68,3444,3925850,785170],[69,3564,4082880,816576],[70,3688,4695310,939062],[71,3816,4883120,976624],[72,3948,5078440,1015688],[73,4088,5281575,1056315],[74,4232,5492835,1098567],[75,4380,5712545,1142509],[76,4532,5941045,1188209],[77,4692,6178685,1235737],[78,4856,6425830,1285166],[79,5024,6682860,1336572],[80,5200,7685285,1537057],[81,5384,7992695,1598539],[82,5572,8312400,1662480],[83,5768,8644895,1728979],[84,5968,8990690,1798138],[85,6176,9350315,1870063],[86,6392,9724325,1944865],[87,6616,10113295,2022659],[88,6848,10517825,2103565],[89,7088,10938535,2187707],[90,7336,12579315,2515863],[91,7592,13082485,2616497],[92,7856,13605780,2721156],[93,8132,14150010,2830002],[94,8416,14716010,2943202],[95,8712,15304650,3060930],[96,9016,15916835,3183367],[97,9332,16553505,3310701],[98,9660,17215645,3443129],[99,10000,17904270,3580854],[100,10352,23275550,4655110],[101,10716,24136745,4827349],[102,11092,25029800,5005960],[103,11480,25955900,5191180],[104,11880,26916265,5383253],[105,12296,27912165,5582433],[106,12728,28944915,5788983],[107,13172,30015875,6003175],[108,13632,31126460,6225292],[109,14108,32278135,6455627],[110,14600,36797070,7359414],[111,15112,38158560,7631712],[112,15640,39570425,7914085],[113,16188,41034530,8206906],[114,16756,42552805,8510561],[115,17344,44127255,8825451],[116,17952,45759960,9151992],[117,18580,47453075,9490615],[118,19232,49208835,9841767],[119,19904,51029560,10205912],[120,20600,58173695,11634739]],
-  dataV:10};
+  dataV:11};
 const G={mobs:3,boss:1};
 const KEY='idleStageCalc4',clone=o=>JSON.parse(JSON.stringify(o));
 const N=v=>{const x=Number(v);return Number.isFinite(x)?x:0};
+/* 高級暴擊等級：輸入和存檔共用的範圍與取整（norm 開頁就會用到，要放在前面） */
+const ACLAMP={acr:v=>Math.min(500,Math.max(0,Math.round(N(v)))),acd:v=>Math.min(5000,Math.max(0,Math.round(N(v))))};
 const NUMK=['atk','hp','cr','cd','eqA','eqAp','eqH','eqHp','grow','vH','vM','pR','pGrow','pHJ','pAGrow','pAJ','pRe','pGate'];
 /* 讀存檔／匯入共用：只留認得的欄位並轉成正確型別；舊欄位（cdf、mode、cal…）自然丟掉。
    keepStages=false 時（沒有 dataV 的舊存檔）關卡資料換成新預設。 */
@@ -646,7 +657,8 @@ function norm(v,keepStages){
   if(keepStages&&N(v.dataV)<10){const E=new Map(DEF.stages.map(r=>[r[0],r])),OLD_HP='2mg:jc,80w:1jk,9n8:1xg,bko:2bc,dw0:2s0,go0:3bg,jzg:3xo,nzw:4s8,ss4:5pk,ykg:6v8,15ig:898,1q9o:cf8,1wio:dno,23b4:f1o,2avc:gig,2j7c:i7k,2sb4:k28,32c8:m2g,3ddg:o88,3phk:qp4,42u4:tbk,5aw8:1248,5u14:15z4,6f0o:1a7w,7238:1ers,7rjw:1jv4,8jhg:1phw,9e70:1vlc,ac2g:22ds,:,:,f078:301g,g7es:38ok,hi3c:3i0o,iwkk:3s44,kf0k:4304,m1ti:4eri,ntbm:4rgq,ppws:556k,rrzg:5jzw,tzzb:5zzv,zzz5:7771,11fte:7hka,12xq8:7scg,14hsp:83k5,16440:8f80,17si0:8rat,19jqy:93y7,1befy:9hae,1d9di:9uob,1f8pn:a8xx,1pham:canq,1rxao:cs9c,1uhox:daql,1x71s:du7k,1zxew:edvs,22uk6:eywu,25rm4:fjx8,28woe:g6ja,2c3bm:gtgq,2fi96:hi1u,2smqw:k4js,2wm90:kx90,30uwf:lrs3,354bm:mmgq,39pui:njki,3eew2:ohdm,3ja8k:pgg4,3oada:qgh2,3tt0o:rk7c,3z8qi:snci,4kpba:wxv2,4r21q:y7ly,4y4ps:zmjk,554d3:110vf,5cbse:12gra,5k6po:141cc,5sc3m:15o0q,60wny:17dqe,694ow:190xs,6ic90:1av90,7hty8:1hysg,7sf91:1k31t,83gvw:1maks,8fkaw:1opns,8rl9k:1r494,9453o:1tmmc,9gva4:1w698,9v28k:1z0g4,a8z1q:21sly,anw50:24s10,duwxw:2rs6s,edcb0:2vgv0,ew9sc:2z95o,fg496:3381u,g0rma:37cq2,gm21e:3bm0a,h8ewe:3g2za,hvcly:3ko4e,ijcow:3pgxs,j7ime:3uaxa,lwstk:4drd4,mplie:4jipa,nkh50:4pp10,ofcrw:4vvcs,pbz2w:52e7s,q9vvi:596di,r8x2u:5g6m6,s8v9y:5ndge,tavgo:5uz3c,udsn6:62rbu,ymms4:6xbr8'.split(',').map(t=>t.split(':').map(x=>x===''?'':parseInt(x,36)));
     for(const r of s.stages){const n=N(r[0]),e=E.get(n),o=OLD_HP[n-9];if(!e||!o)continue;
       for(const k of[2,3]){const x=r[k];if(x===''||!(N(x)>0)||N(x)===o[k-2])r[k]=e[k]}}}
-  s.dataV=10;return s;
+  s.acr=ACLAMP.acr(s.acr);s.acd=ACLAMP.acd(s.acd);
+  s.dataV=11;return s;
 }
 let S=clone(DEF);
 /* 手機：有存檔就把輸入縮成一行摘要（第一次開的人要先填） */
@@ -669,6 +681,10 @@ function fillHP(idx){
   });
 }
 const mult=P=>1+N(P.cd)/100;
+/* 高級暴擊（2026-12 遊戲更新）：爆擊率 100% 才生效。高爆率 0.2%×Lv、高爆傷 20%＋2%×Lv；高級暴擊一下＝floor(爆擊一下×(1＋高爆傷%))（外部模擬器 876 關驗證） */
+const advOn=Q=>N(Q.cr)>=100&&N(Q.acr)>0,advP=Q=>Math.min(1,0.002*N(Q.acr)),advM=Q=>1+(20+2*N(Q.acd))/100;
+/* 推關點法搜尋用：爆擊率 100% 時把（攻擊, 爆擊率, 倍率）換成（爆擊一下, 高爆率, 高爆傷倍率），高級暴擊照玩家填的等級 */
+const advT=(A,C,D)=>C>=1-1e-9&&N(S.acr)>0?[A*D,advP(S),advM(S)]:[A,C,D];
 /* 每隻怪的期望下數 [E, E²]：以 (普攻次數 a, 爆擊次數 b) 為狀態的 DP，最多 3000 下。
    和舊版同一條遞推，只把 Map 換成以 b 為索引的陣列（快很多）。 */
 const LIM=3000;
@@ -711,6 +727,15 @@ function kill1(d,bh,mh,a,c,m){
 const CRX=(()=>{const m=new Map();for(const g of '275,278,b2f2c35fff9adc9ee6dd7dbe5f1c;279,279,b2f2c35fff9b5c9decd7ee7e9ea0;280,290,b2f2c35fff5b5c9fad9bf67e9f1c;291,294,e7587add37ffa9f9d9dff5f5b9d0;295,295,e7687add5fefa9f9d9dff5fb38a8;296,296,f5da1bffeb573cfdf3bfafb37074;297,298,ceeb5ebfd5f9deadcefff7e5d3a8;299,303,3eeb5f9fd5f9d56df7ffd7e5e3c8;304,305,3eed5f9fd5f9d5b5efffd7e5d3b0;306,308,bf27fcffedabf5f79fdbff578d68;309,315,37e7fedfd7aeeaff9fdfbf57656c;316,316,9fb7f5ffeeeebe7f3fef57ef2b3c;317,318,cfff56ffeef6be7f3fdf57ef2b88;319,321,cbffd6fffaf67e7f7ff2d7eeab2c;322,322,afedf6fffaee7e7f7ff357eeab24;323,323,5eedfafffecf767fbdfd5feeab28;324,324,76f7d5fffede767fbdfb5fef1b58;325,325,7be7f6fd5ffeb5dfbdfb5fee9bd0;326,327,b7e7f6f6affeadff7dfd5fee9a1c;328,335,7f5bf5ffe76bb5fffff6bfdd3658;336,337,fadefaffe6fbbfffffd7bbbc6e98;338,338,f5f6f37ff5fbbfffffd77dbc6ac0;339,339,f5e77b7ff57fdfffffd7bdbc6abc;340,351,fd7ef5fff7f67bffdffdbfb95ec0;352,352,ffededffd7eeffffffb6fef1dee4;353,360,ffbdebffcff6ffffffb6fef1be94;361,367,ffb7f3ffdffffffffedbf6e37e08;368,370,fffbefff9ffffffffedbf7a6ff2c;371,375,ffbbffff9ffffffffedbfbeefe70'.split(';')){const[a,b,h]=g.split(','),u=new Uint8Array(h.length*4);
   for(let i=0;i<h.length;i++){const v=parseInt(h[i],16);for(let j=0;j<4;j++)u[4*i+j]=v>>(3-j)&1}for(let L=+a;L<=+b;L++)m.set(L,u)}return m})();
 const CR_ALL=new Uint8Array(120).fill(1);
+/* 高級暴擊順序：每一下有固定亂數 u_i，u_i＜高爆率就是高級暴擊（Lv.1～150 每級 12 組、第 13～171 關由外部模擬器結果逐級精確解出，逐級包含）。
+   ADV1＝[第幾下（0 起算）, 從第幾級起是高級暴擊]，tests/gen_adv.py 產生。Lv.150 以上：表外的位置 u_i ≥ 30%，用固定種子在 [30%,100%) 補 32 組取平均當推算值 */
+const ADV1=[[73,3],[100,7],[36,9],[94,10],[53,18],[13,23],[8,24],[84,48],[82,54],[9,57],[76,72],[50,85],[96,87],[70,88],[45,91],[80,104],[33,107],[77,107],[52,110],[61,116],[35,121],[102,123],[1,126],[31,131],[14,132],[15,132],[34,143]];
+const ADVR=(()=>{const R=[];for(let s=0;s<32;s++){const rnd=rng32(9001+s),u=new Float64Array(120);for(let i=0;i<120;i++)u[i]=0.3+0.7*rnd();for(const[i,l]of ADV1)u[i]=(l-0.5)*0.002;R.push(u)}return R})();
+const advMemo=new Map();
+function advSeqs(lv){lv=Math.max(0,Math.min(500,Math.round(lv)));let o=advMemo.get(lv);if(o)return o;
+  if(lv<=150){const u=new Uint8Array(120);for(const[i,l]of ADV1)if(l<=lv)u[i]=1;o=[u]}
+  else{const p=0.002*lv;o=ADVR.map(r=>{const u=new Uint8Array(120);for(let i=0;i<120;i++)u[i]=r[i]<p?1:0;return u})}
+  advMemo.set(lv,o);return o}
 /* 爆擊率（0～1）→ 爆擊等級；不是面板上的整級就回傳 null */
 const crLvOf=c=>{const L=Math.round((c*100-10)/0.2);return Math.abs(10+0.2*L-c*100)<1e-6?L:null};
 const crSeq=c=>c>=1?CR_ALL:CRX.get(crLvOf(c))||null;
@@ -719,14 +744,19 @@ function killX(u,bh,mh,a,A){let t=0,k=0,i=0;
 /* 每分鐘殺幾隻：有精確順序就照順序算（lo＝hi），沒有就用 DICE 平均 */
 function killK(x,a,c,m){const u=crSeq(c);if(u){const k=killX(u,x.b,x.m,a,Math.floor(a*m+1e-9));return{k,lo:k,hi:k}}
   let t=0,lo=1e9,hi=0;for(const d of DICE){const k=kill1(d,x.b,x.m,a,c,m);t+=k;if(k<lo)lo=k;if(k>hi)hi=k}return{k:t/DICE.length,lo,hi}}
+/* 每分鐘殺幾隻（掛機），P 是 eff() 過的數值：爆擊率 100%＋高爆率時，普通一下＝爆擊一下、爆擊一下＝高級暴擊一下 */
+function killP(x,P){const a=N(P.atk),c=Math.min(1,Math.max(0,N(P.cr)/100)),m=mult(P);
+  if(!advOn(P))return killK(x,a,c,m);
+  const C=Math.floor(a*m+1e-9),A2=Math.floor(C*advM(P)+1e-9),U=advSeqs(N(P.acr));
+  let t=0,lo=1e9,hi=0;for(const u of U){const k=killX(u,x.b,x.m,C,A2);t+=k;if(k<lo)lo=k;if(k>hi)hi=k}return{k:t/U.length,lo,hi}}
 /* 每分鐘殺幾隻：k 平均、lo～hi 各串的範圍 */
 const kmemo=new Map();
 function kpm(x,P){
   const a=N(P.atk),c=Math.min(1,Math.max(0,N(P.cr)/100)),m=mult(P);
   if(!(a>0)||!hpOK(x))return{k:0,lo:0,hi:0};
-  const q=h=>a*m>=h?Math.ceil(h/a):'h'+h/a,key=q(x.b)+'|'+q(x.m)+'|'+c+'|'+(a*m>=x.b&&a*m>=x.m?'':m)+(crSeq(c)?'|'+a+'|'+Math.floor(a*m+1e-9)+'|'+x.b+'|'+x.m:'');
+  const q=h=>a*m>=h?Math.ceil(h/a):'h'+h/a,key=q(x.b)+'|'+q(x.m)+'|'+c+'|'+(a*m>=x.b&&a*m>=x.m?'':m)+(crSeq(c)?'|'+a+'|'+Math.floor(a*m+1e-9)+'|'+x.b+'|'+x.m:'')+(advOn(P)?'|A'+N(P.acr)+'|'+N(P.acd)+'|'+a+'|'+x.b+'|'+x.m:'');
   let r=kmemo.get(key);
-  if(!r){r=killK(x,a,c,m);if(kmemo.size>50000)kmemo.clear();kmemo.set(key,r)}
+  if(!r){r=killP(x,P);if(kmemo.size>50000)kmemo.clear();kmemo.set(key,r)}
   return r;
 }
 /* 放置掉落（12 張放置獎勵截圖：喵幣換算約 32,360 隻，共掉 78 件，全是大砲）：高低關的掉落率差不多（第 13～19 關 0.24%、41 關 0.23%、43 關約 0.27%），關卡只影響等級。
@@ -761,7 +791,7 @@ function dropN(k){
 }
 /* 平均打幾下（只拿來顯示） */
 function hs(hp,P){
-  const atk=N(P.atk),c=Math.min(1,Math.max(0,N(P.cr)/100)),m=mult(P),key=hp+'|'+atk+'|'+c+'|'+m;
+  const ad=advOn(P),atk=ad?Math.floor(N(P.atk)*mult(P)+1e-9):N(P.atk),c=ad?advP(P):Math.min(1,Math.max(0,N(P.cr)/100)),m=ad?advM(P):mult(P),key=hp+'|'+atk+'|'+c+'|'+m;
   let r=memo.get(key);if(!r){if(memo.size>50000)memo.clear();r=hitStats(hp,atk,c,m);memo.set(key,r)}
   return r;
 }
@@ -770,6 +800,11 @@ const hits=(x,P)=>G.mobs*hs(x.m,P)[0]+G.boss*hs(x.b,P)[0];
 /* 血量未知（0）的關卡不算收益，免得 0 血被當成瞬殺 */
 const hpOK=x=>x.b>0&&(G.mobs===0||x.m>0);
 const rate=(x,P)=>kpm(x,P).k*x.g*15;
+/* kpm 的上限：每一下都打出最高傷害（爆擊，高級暴擊生效時是高級暴擊）時每分鐘殺幾隻，時間規則和 kpm 實際用的那套相同 */
+function ubK(x,P){const a=N(P.atk);if(!(a>0)||!hpOK(x))return 0;const m=mult(P),C=Math.floor(a*m+1e-9);
+  if(advOn(P)){const A2=Math.floor(C*advM(P)+1e-9);return killX(CR_ALL,x.b,x.m,A2,A2)}
+  const c=Math.min(1,Math.max(0,N(P.cr)/100));if(crSeq(c))return killX(CR_ALL,x.b,x.m,C,C);
+  return kill1(DICE[0],x.b,x.m,a,1,m)}
 const one=(x,P)=>hpOK(x)&&x.b<=N(P.atk)&&(G.mobs===0||x.m<=N(P.atk));
 const atkOf=Q=>(N(Q.atk)+N(Q.eqA))*(1+N(Q.eqAp)/100),hpOf=Q=>(N(Q.hp)+N(Q.eqH))*(1+N(Q.eqHp)/100);
 /* 掛機先捨去裝備加成後的小數，再算爆擊傷害。推關保留原算法。 */
@@ -868,7 +903,7 @@ function renderVerify(R,best,P){
 const LVK={atk:[10,100],hp:[50,1000],cr:[0.2,10],cd:[5,50]};
 const toLv=(k,v)=>Math.round((v-LVK[k][1])/LVK[k][0]),fromLv=(k,L)=>Math.round((LVK[k][1]+LVK[k][0]*L)*10)/10;
 const shown=k=>k in LVK?String(toLv(k,N(S[k]))):String(S[k]);
-const INPUTS=['atk','hp','cr','cd','eqA','eqAp','eqH','eqHp','grow','vH','vM','pR','pGrow','pHJ','pAGrow','pAJ','pRe','pGate'];
+const INPUTS=['atk','hp','cr','cd','acr','acd','eqA','eqAp','eqH','eqHp','grow','vH','vM','pR','pGrow','pHJ','pAGrow','pAJ','pRe','pGate'];
 const fmt=v=>Math.round(v).toLocaleString();
 function renderSettings(){
   for(const k of INPUTS){const el=$(k);if(document.activeElement!==el&&el.value!==shown(k))el.value=shown(k)}
@@ -881,7 +916,11 @@ function renderSettings(){
     cr:N(S.cr)>100?'爆擊率最多 100%（Lv.450），超過的部分不算。':N(S.cr)<0?'爆擊率不能是負的。':'',
     cd:N(S.cd)>=1e4?'這格填等級，不是爆擊傷害 %（1,250% 是 Lv.240）。':N(S.cd)<0?'爆擊傷害不能是負的。':'',eqA:N(S.eqA)>=1e6?T0:'',eqH:N(S.eqH)>=1e6?T0:''};
   for(const k in W){const w=$('w_'+k);setT(w,W[k]);w.hidden=!W[k];$(k).setAttribute('aria-invalid',W[k]?'true':'false')}
-  setH($('critHit'),'目前爆擊一下 ＝ <b>'+K(A*mult(S))+'</b> 傷害');
+  {const C=Math.floor(A*mult(S)+1e-9);setH($('critHit'),'目前爆擊一下 ＝ <b>'+K(C)+'</b> 傷害'+(advOn(S)?'・高級暴擊一下 ＝ <b>'+K(Math.floor(C*advM(S)+1e-9))+'</b>':''))}
+  setH($('v_acr'),(N(S.acr)*0.2).toFixed(1).replace(/\.0$/,'')+'%');setH($('v_acd'),(20+2*N(S.acd))+'%');
+  /* 高級暴擊生效時，推關、刷關的固定說明把「爆擊」換成「高級暴擊」 */
+  {const on=advOn(S);for(const e of document.querySelectorAll('[data-cw]'))setT(e,on?e.dataset.ca:e.dataset.cw)}
+  setT($('advNote'),N(S.cr)>=100?'爆擊率滿了，照下面的等級算':'爆擊率點滿（Lv.450）才能點，現在不算');
   if(document.activeElement!==$('vGold')&&$('vGold').value!==S.vGold)$('vGold').value=S.vGold;
   if(document.activeElement!==$('pGold')&&$('pGold').value!==S.pGold)$('pGold').value=S.pGold;
   if(document.activeElement!==$('pTarget')&&$('pTarget').value!==S.pTarget)$('pTarget').value=S.pTarget;
@@ -1067,11 +1106,13 @@ function clearTime(n,P,p){
   let best=null;for(const w of L){const x=grind(st,P,w,pRe(),600);if(x&&(!best||x.E<best.E*0.999))best=x}
   clrMemo.set(key,best);return best;
 }
-const ruleTx=c=>c.nc?`前 ${c.nc} 下都爆擊才打，不然就重來`:c.k?`前 ${c.k} 下沒打死第一隻就重來`:'不重來';
+const ruleTx=(c,adv)=>c.nc?`前 ${c.nc} 下都${adv?'高級暴擊':'爆擊'}才打，不然就重來`:c.k?`前 ${c.k} 下沒打死第一隻就重來`:'不重來';
 const fmtT=E=>E<60?Math.max(1,Math.round(E))+' 秒':E<3600?(E/60<10?(E/60).toFixed(1):Math.round(E/60))+' 分鐘':(E/3600).toFixed(1)+' 小時';
 /* 平均打幾場：只算打完的場（開局不好就重來的不算），下面小字是平均要花多久 */
 const runsCell=(n,P,p)=>{const c=clearTime(n,P,p);if(!c)return'—';return `${c.F<1.5?'1 場':'約 '+Math.round(c.F).toLocaleString()+' 場'}<small class="rk">${fmtT(c.E)}</small>`};
-const pushP=Q=>({A:atkOf(Q),cr:Math.min(1,Math.max(0,N(Q.cr)/100)),cdm:1+Math.max(0,N(Q.cd))/100,HP:hpOf(Q),r:Math.min(5,Math.max(0.05,N(S.pR)||DEF.pR))});
+const pushP=Q=>{const A=atkOf(Q),cr=Math.min(1,Math.max(0,N(Q.cr)/100)),cdm=1+Math.max(0,N(Q.cd))/100,HP=hpOf(Q),r=Math.min(5,Math.max(0.05,N(S.pR)||DEF.pR));
+  /* 爆擊率 100%＋高級暴擊：每下都是爆擊，兩種結果變成「爆擊／高級暴擊」，推關模型照同一套算（adv＝文字把「爆擊」改叫「高級暴擊」） */
+  return advOn(Q)?{A:A*cdm,cr:advP(Q),cdm:advM(Q),HP,r,adv:true}:{A,cr,cdm,HP,r}};
 /* 這關推不推得到：單場通關率 ≥ PASS_P */
 function passStage(n,P){return winRate(n,P)>=PASS_P}
 /* 關卡越後面越難，從 n0 附近往上（或往下）找能推到的最高關，不用從第 1 關算起 */
@@ -1090,10 +1131,12 @@ function pushReach0(P){
   return{reach,ceil,all,rows:all.filter(o=>o.n>=from).map(o=>({...o,...pushStage(o.n)}))};
 }
 /* 點法：每級費用由截圖反推；每次挑（期望傷害×生命）每喵幣增幅最大的一級 */
-const UPC={atk:L=>Math.round(29237.56*1.003**(L-924)+160.23),hp:L=>Math.round(13696.72*1.003**(L-671)+172.41),cr:L=>Math.round(97572*1.0149962**(L-200)),cd:L=>Math.round(42438.22*1.012**(L-180)+34.16)};
+const UPC={atk:L=>Math.round(29237.56*1.003**(L-924)+160.23),hp:L=>Math.round(13696.72*1.003**(L-671)+172.41),cr:L=>Math.round(97572*1.0149962**(L-200)),cd:L=>Math.round(42438.22*1.012**(L-180)+34.16),
+  /* 高級暴擊兩項：只有一張截圖的 x1／x10／x100 價格擬合（誤差數 %），是近似值 */
+  acr:L=>Math.round(1e6*1.015**L),acd:L=>Math.round(1e6*1.012**L)};
 /* 等級由數值換算（截圖兩點以上驗證：Lv.924 攻擊 9,340、Lv.671 生命 34,550、Lv.200 爆擊 50%、Lv.180 爆傷 950%） */
-const lvOf=()=>({atk:Math.max(1,toLv('atk',N(S.atk))),hp:Math.max(1,toLv('hp',N(S.hp))),cr:Math.max(1,toLv('cr',N(S.cr))),cd:Math.max(1,toLv('cd',N(S.cd)))});
-function lvStats(lv){const L=lvOf();return{...S,atk:N(S.atk)+(lv.atk-L.atk)*10,hp:N(S.hp)+(lv.hp-L.hp)*50,cr:Math.min(100,N(S.cr)+(lv.cr-L.cr)*0.2),cd:N(S.cd)+(lv.cd-L.cd)*5}}
+const lvOf=()=>({atk:Math.max(1,toLv('atk',N(S.atk))),hp:Math.max(1,toLv('hp',N(S.hp))),cr:Math.max(1,toLv('cr',N(S.cr))),cd:Math.max(1,toLv('cd',N(S.cd))),acr:N(S.acr),acd:N(S.acd)});
+function lvStats(lv){const L=lvOf();return{...S,atk:N(S.atk)+(lv.atk-L.atk)*10,hp:N(S.hp)+(lv.hp-L.hp)*50,cr:Math.min(100,N(S.cr)+(lv.cr-L.cr)*0.2),cd:N(S.cd)+(lv.cd-L.cd)*5,acr:lv.acr??N(S.acr),acd:lv.acd??N(S.acd)}}
 function planGreedy(budget,useCr){
   const lv=lvOf();
   const keys=useCr?['atk','hp','cd','cr']:['atk','hp','cd'];
@@ -1110,7 +1153,7 @@ function planGreedy(budget,useCr){
 /* 推薦點法：從低的關往上，每一關都找「把預算花完後通關率最高」的點法，直到怎麼點都不到 0.5% 為止。
    生命值只有「多挨得住一下」才有用，所以只比每個剛好多挨一下的等級；剩下的錢在攻擊、爆傷、爆擊率之間分。
    先粗略比一輪，再從最好的幾組往細調。通關率是直接算的，沒有模擬誤差。 */
-const planMemo=new Map(),PCUM={},PCN={atk:9000,hp:9000,cr:450,cd:3000};
+const planMemo=new Map(),PCUM={},PCN={atk:9000,hp:9000,cr:450,cd:3000,acr:500,acd:3000};
 /* PCUM[k][L]＝從 0 級升到 L 級的總費用 */
 function pcum(k){if(PCUM[k])return PCUM[k];const a=new Float64Array(PCN[k]+1);for(let L=0;L<PCN[k];L++)a[L+1]=a[L]+UPC[k](L);return PCUM[k]=a}
 function lvFor(k,a,money){const t=pcum(k),n=PCN[k];if(a>=n)return a;const w=t[a]+money+1e-6;let lo=a,hi=n;while(lo<hi){const m=(lo+hi+1)>>1;if(t[m]<=w)lo=m;else hi=m-1}return lo}
@@ -1130,7 +1173,7 @@ function bestAt(n,x,seed=[]){
     const hp=u<=u0?L0.hp:x.hLv(st.dm*u),R=B-pcost('cr',c0,c)-pcost('hp',L0.hp,hp);
     if(R<0)o={v:-1,p:0};
     else{let a=lvFor('atk',L0.atk,R*f);const cd=lvFor('cd',L0.cd,R-pcost('atk',L0.atk,a));a=lvFor('atk',a,R-pcost('atk',L0.atk,a)-pcost('cd',L0.cd,cd));
-      const A=x.A(a),C=x.C(c),D=x.D(cd),H=x.H(hp),p=winP(st,A,C,D,H,x.r);
+      const H=x.H(hp),[A,C,D]=advT(x.A(a),x.C(c),x.D(cd)),p=winP(st,A,C,D,H,x.r);
       o={p,c,u,f,lv:{atk:a,hp,cr:c,cd},v:p+1e-9*Math.log(A*(1+C*(D-1))*H)}}
     memo.set(key,o);return o};
   const nc=c1>c0?Math.min(6,c1-c0):0,us=Math.max(1,Math.ceil((u1-u0)/9)),all=[];
@@ -1145,7 +1188,7 @@ function bestAt(n,x,seed=[]){
   return[...memo.values()].filter(o=>o.v>=0).sort((a,b)=>b.v-a.v)}
 /* quick：貓條區用，要一次比幾十組，少比幾組掛機收益 */
 function planBuild(budget,useCr,quick){
-  const key=JSON.stringify([Math.floor(budget),useCr,!!quick,S.atk,S.hp,S.cr,S.cd,S.eqA,S.eqAp,S.eqH,S.eqHp,S.pR,S.pGrow,S.pHJ,S.pAGrow,S.pAJ,S.stages]);
+  const key=JSON.stringify([Math.floor(budget),useCr,!!quick,S.atk,S.hp,S.cr,S.cd,S.acr,S.acd,S.eqA,S.eqAp,S.eqH,S.eqHp,S.pR,S.pGrow,S.pHJ,S.pAGrow,S.pAJ,S.stages]);
   if(planMemo.has(key))return planMemo.get(key);if(planMemo.size>400)planMemo.clear();
   /* 先用貪婪法抓個大概能推到第幾關，從那附近開始找 */
   const x=planCtx(Math.max(0,budget),useCr),g=budget>0?planGreedy(budget,useCr):null,n0=reachFrom(pushP(S),1);let n=g?Math.max(n0,reachFrom(pushP(g.Q),n0)):n0,nx=0;
@@ -1168,45 +1211,81 @@ function idleOf(Q){const b=solve(eff(Q)).best;return b?{s:b.x.s,r:b.r}:{s:0,r:0}
 const buyNeed=(r0,k=1)=>(Math.floor(r0*3/1e5)+k)*1e5/3;
 const buyMemo=new Map();
 function nextBuy(){
-  const key=JSON.stringify([S.atk,S.hp,S.cr,S.cd,S.eqA,S.eqAp,S.eqH,S.eqHp,S.grow,S.stages]);
+  const key=JSON.stringify([S.atk,S.hp,S.cr,S.cd,S.acr,S.acd,S.eqA,S.eqAp,S.eqH,S.eqHp,S.grow,S.stages]);
   if(buyMemo.has(key))return buyMemo.get(key);if(buyMemo.size>20)buyMemo.clear();
   const out=nextBuyPay();buyMemo.set(key,out);return out}
 /* 商店數字跳 1～5 格各找最便宜的點法，挑回本最快的（花費 ÷ 每小時多賺；一樣快挑便宜的）。
-   跳 k 格最便宜的點法如果已經跳到 k+1 格，它也是 k+1 格最便宜的，不用重算 */
+   一般路線、高級暴擊路線分開看：跳 k 格最便宜的點法如果已經跳到 k+1 格，它也是 k+1 格最便宜的，那條路線不用重算；
+   某條路線跳 k 格都找不到，更多格也找不到 */
 const PAYK=5,payH=o=>o.pick.cost/(o.pick.r-o.r0);
-function nextBuyPay(){let best=null,last=null;const routes=[];
-  for(let k=1;k<=PAYK;k++){if(last&&last.pick.r>=buyNeed(last.r0,k))continue;
-    const o=nextBuy0(k);if(!o.pick)break;o.pick.k=k;last=o;routes.push(o.pick);
-    if(!best||payH(o)<payH(best)-1e-9)best=o}
-  if(!best)return nextBuy0(1);
-  best.pick.routes=routes;return best}
-function nextBuy0(k=1){const L0=lvOf(),X=stages().filter(x=>hpOK(x)&&x.g>0);
-  const kOf=(x,P)=>{const a=N(P.atk),c=Math.min(1,Math.max(0,N(P.cr)/100)),m=mult(P);if(!(a>0))return 0;return killK(x,a,c,m).k};
+function nextBuyPay(){let first=null,qb=null,qa=null,deadB=false,deadA=false;const C=[],same=(a,b)=>BK.every(m=>(a.lv[m]??0)===(b.lv[m]??0)),
+    got=(q,k)=>q&&q.r>=buyNeed(first.r0,k);
+  /* 每一格收一般路線和高級暴擊路線各自最便宜的點法，全部一起比回本 */
+  for(let k=1;k<=PAYK;k++){const wb=!deadB&&!(first&&got(qb,k)),wa=!deadA&&!(first&&got(qa,k));
+    if(!wb&&!wa){if(deadB&&deadA)break;continue}
+    const o=nextBuy0(k,{base:wb,adv:wa});first??=o;
+    if(wb){if(o.base)qb=o.base;else deadB=true}
+    if(wa){if(o.advPick)qa=o.advPick;else deadA=true}
+    for(const q of[wb&&o.base,wa&&o.advPick])if(q&&!C.some(z=>same(z,q)))C.push(q)}
+  if(!C.length)return first;
+  const r0=first.r0,ph=q=>q.cost/(q.r-r0),tk=q=>Math.floor(q.r*3/1e5)-Math.floor(r0*3/1e5),bestOf=L=>L.reduce((a,b)=>!a||ph(b)<ph(a)-1e-9||(Math.abs(ph(b)-ph(a))<=1e-9&&b.cost<a.cost)?b:a,null);
+  const best=bestOf(C),adv=bestOf(C.filter(q=>q.adv)),base=bestOf(C.filter(q=>!q.adv));
+  /* 路線表：花費由低到高、商店數字一條比一條高（每格最便宜的）；回本最快那條不在裡面就另外加一列（同一格排在便宜的後面） */
+  const R=[];for(const q of[...C].sort((a,b)=>a.cost-b.cost))if(!R.length||tk(q)>tk(R[R.length-1]))R.push(q);
+  if(!R.includes(best))R.push(best);
+  R.sort((a,b)=>tk(a)-tk(b)||a.cost-b.cost);
+  const out=R.map(q=>({...q,k:tk(q)})),pick=out[R.indexOf(best)];pick.routes=out;
+  return{r0,s0:first.s0,pick,adv:adv&&{...adv,k:tk(adv)},base:base&&{...base,k:tk(base)}}}
+function nextBuy0(k=1,opt={base:true,adv:true}){const L0=lvOf(),X=stages().filter(x=>hpOK(x)&&x.g>0);
+  const kOf=(x,P)=>N(P.atk)>0?killP(x,P).k:0;
   let Xc=X,hit=null,evals=0;
-  const ok=lv=>{evals++;const P=eff(lvStats(lv));if(hit&&kOf(hit,P)*hit.g*15>=need)return true;for(const x of Xc)if(x!==hit&&kOf(x,P)*x.g*15>=need){hit=x;return true}return false};
+  /* 高級暴擊要平均 32 組、很慢：每組的殺數不會超過「每一下都是高級暴擊」（每下更痛不會殺更少）。
+     邊算邊看：剩下的組全拿上限也不夠、或剩下的組全拿 0 也夠，就不用算完（判斷和 killP 的平均一樣） */
+  const okX=(x,P,A2)=>{if(A2===0)return kOf(x,P)*x.g*15>=need;
+    const C=Math.floor(N(P.atk)*mult(P)+1e-9),kx=killX(CR_ALL,x.b,x.m,A2,A2),U=advSeqs(N(P.acr)),n=U.length;let t=0;
+    for(let i=0;i<n;i++){if((t+(n-i)*kx)/n*x.g*15<need)return false;if(t/n*x.g*15>=need)return true;t+=killX(U[i],x.b,x.m,C,A2)}
+    return t/n*x.g*15>=need};
+  const ok=lv=>{evals++;const P=eff(lvStats(lv)),A2=advOn(P)&&N(P.atk)>0?Math.floor(Math.floor(N(P.atk)*mult(P)+1e-9)*advM(P)+1e-9):0;
+    if(hit&&okX(hit,P,A2))return true;for(const x of Xc)if(x!==hit&&okX(x,P,A2)){hit=x;return true}return false};
   /* 點完的收益和關卡：和 idleOf 同一條算式（每關取最高、同分取前面那關），不算用不到的平均打幾下，快很多 */
   const full=lv=>{const P=eff(lvStats(lv));let r=0,s=0;for(const x of X){const v=kOf(x,P)*x.g*15;if(v>r){r=v;s=x.s}}return{r,s}},rOf=lv=>full(lv).r,same=(a,b)=>MK.every(k=>a[k]===b[k]);
   const b0=(v=>v.r>0?v:idleOf(S))(full(L0)),r0=b0.r,need=buyNeed(r0,k);
   let pick=null;const take=(lv,cost)=>{if(!pick||cost<pick.cost)pick={lv,cost};else if(cost===pick.cost&&!same(lv,pick.lv)){pick.r??=rOf(pick.lv);const r=rOf(lv);if(r>pick.r)pick={lv,cost,r}}};
   /* 單項：每項各自最少要點幾級（爆擊率會上下跳，這裡只是先抓個上限） */
-  for(const k of MK){const cap=k==='cr'?LVMAX.cr-L0[k]:2000;if(cap<1)continue;
+  if(opt.base)for(const k of MK){const cap=k==='cr'?LVMAX.cr-L0[k]:2000;if(cap<1)continue;
     const at=n=>ok({...L0,[k]:L0[k]+n});
     let lo=0,hi=1;while(hi<cap&&!at(hi)){lo=hi;hi*=2}hi=Math.min(hi,cap);
     if(!at(hi))continue;
     while(hi-lo>1){const m=(lo+hi)>>1;if(at(m))hi=m;else lo=m}
     take({...L0,[k]:L0[k]+hi},pcost(k,L0[k],L0[k]+hi))}
   /* 再粗抓一次上限：錢照 15 種比例分給攻擊、爆擊率、爆傷，找最少要多少錢有一種分法達標（上限越緊，後面要算的組合越少） */
-  {const FR=[];for(let i=0;i<=4;i++)for(let j=0;i+j<=4;j++)FR.push([i/4,j/4,(4-i-j)/4]);
+  if(opt.base){const FR=[];for(let i=0;i<=4;i++)for(let j=0;i+j<=4;j++)FR.push([i/4,j/4,(4-i-j)/4]);
     const lvB=(B,[fa,fc,fd])=>({...L0,atk:lvFor('atk',L0.atk,B*fa),cr:Math.min(LVMAX.cr,lvFor('cr',L0.cr,B*fc)),cd:lvFor('cd',L0.cd,B*fd)}),
       okB=B=>{for(const f of FR){const lv=lvB(B,f);if(ok(lv))return lv}return null};
     let lo=0,hi=pick?pick.cost:1e5,f=pick?pick.lv:null;
     while(!f&&hi<=1e12){f=okB(hi);if(!f){lo=hi;hi*=2}}
     if(f){while(hi-lo>hi*0.02){const m=(lo+hi)/2,g=okB(m);if(g){hi=m;f=g}else lo=m}
       take(f,MK.reduce((a,k)=>a+pcost(k,L0[k],f[k]),0))}}
-  if(!pick)return{r0,s0:b0.s,pick:null};
+  /* 高級暴擊路線：爆擊點滿（沒滿的話花費算進去），攻擊、爆傷不動；每個高爆率 r 找最少要幾級高爆傷 e(r)。
+     序列逐級包含、高爆傷越高每下越痛，所以 r 越高 e(r) 只會越低：r 往上、e 往下走一遍就好 */
+  let advPick=null;const evB=evals;
+  if(opt.adv){const c450=Math.max(L0.cr,LVMAX.cr),pc=pcost('cr',L0.cr,c450),base={...L0,cr:c450},eHi=Math.min(5000,L0.acd+1500),nx=r=>r+1;
+    const okA=(r,e)=>ok({...base,acr:r,acd:e});
+    /* 起點：高爆率越高越容易達標，最高級都不夠就整段不用看；夠的話二分找最低的高爆率 */
+    let r=Math.max(1,L0.acr);
+    if(okA(LVMAX.acr,eHi)){let lo=r-1,hi=LVMAX.acr;while(hi-lo>1){const m=(lo+hi)>>1;if(okA(m,eHi))hi=m;else lo=m}r=hi}else r=LVMAX.acr+1;
+    if(r<=LVMAX.acr){let lo=L0.acd-1,hi=eHi;while(hi-lo>1){const m=(lo+hi)>>1;if(okA(r,m))hi=m;else lo=m}let e=hi;
+      for(;r<=LVMAX.acr;r=nx(r)){const c1=pc+pcost('acr',L0.acr,r);if(advPick&&c1>=advPick.cost)break;
+        /* e(r) 往下找：先每次跨兩倍、再二分（高爆傷越高只會越好打，結果和一級一級往下一樣） */
+        if(e>L0.acd&&okA(r,e-1)){let hi=e-1,s=1,lo=hi-1;while(lo>=L0.acd&&okA(r,lo)){hi=lo;s*=2;lo=hi-s}lo=Math.max(lo,L0.acd-1);
+          while(hi-lo>1){const m=(lo+hi)>>1;if(okA(r,m))hi=m;else lo=m}e=hi}
+        const cost=c1+pcost('acd',L0.acd,e);if(!advPick||cost<advPick.cost)advPick={lv:{...base,acr:r,acd:e},cost}}}}
+  evals=evB;   /* 一般路線的計算次數上限不算高級暴擊路線用掉的，只算一條或兩條一起算結果都一樣 */
+  if(advPick)advPick={...advPick,...full(advPick.lv),adv:true};
+  if(!pick)return{r0,s0:b0.s,pick:advPick&&{...advPick},advPick,base:null};
   /* 全部爆擊、錢全花在攻擊和爆傷也達不到的關，不用再算 */
   {const P=eff(lvStats({...L0,atk:lvFor('atk',L0.atk,pick.cost),cd:lvFor('cd',L0.cd,pick.cost)})),a=N(P.atk),m=mult(P);
-    Xc=X.filter(x=>killK(x,a,1,m).k*x.g*15>=need||DICE.some(d=>kill1(d,x.b,x.m,a,1,m)*x.g*15>=need))}
+    Xc=advOn(lvStats({...L0,cr:LVMAX.cr}))?X:X.filter(x=>killK(x,a,1,m).k*x.g*15>=need||DICE.some(d=>kill1(d,x.b,x.m,a,1,m)*x.g*15>=need))}
   /* 每個爆擊率 c：A(d)＝爆傷 d 級時最少要的攻擊等級，d 越高 A(d) 越低。把爆傷的範圍對半切，
      一段裡最便宜也不會低於「左端的爆傷＋右端的攻擊」，比目前最便宜的貴就整段跳過。先算粗抓時最好的那個爆擊率附近 */
   const{atk:a0,cr:c0,cd:d0}=L0,pa=a=>pcost('atk',a0,a),pd=d=>pcost('cd',d0,d),cs=[];
@@ -1223,12 +1302,12 @@ function nextBuy0(k=1){const L0=lvOf(),X=stages().filter(x=>hpOK(x)&&x.g>0);
     const seg=(d1,r1,d2,r2)=>{if(d2-d1<=1||evals>1e5||pc+pd(d1+1)+pa(r2.lb)>pick.cost)return;
       const m=(d1+d2)>>1,rm=A(m,r2.lb-1,r1.a??Infinity);seg(d1,r1,m,rm);seg(m,rm,d2,r2)};
     const r1=A(d0,a0-1,Infinity);seg(d0,r1,dHi,A(dHi,a0-1,r1.a??Infinity))}
-  const v=full(pick.lv);
-  return{r0,s0:b0.s,pick:{lv:pick.lv,cost:pick.cost,r:v.r,s:v.s}}}
+  const v=full(pick.lv),bp={lv:pick.lv,cost:pick.cost,r:v.r,s:v.s};
+  return{r0,s0:b0.s,pick:advPick&&advPick.cost<bp.cost?{...advPick}:bp,advPick,base:bp}}
 /* 目標關卡要多少喵幣：二分搜尋「怎麼點最好」剛好推得到的最少喵幣 */
 const tgtMemo=new Map();
 function costForStage(n){
-  const key=JSON.stringify([n,S.atk,S.hp,S.cr,S.cd,S.eqA,S.eqAp,S.eqH,S.eqHp,S.pR,S.pGrow,S.pHJ,S.pAGrow,S.pAJ,S.stages]);
+  const key=JSON.stringify([n,S.atk,S.hp,S.cr,S.cd,S.acr,S.acd,S.eqA,S.eqAp,S.eqH,S.eqHp,S.pR,S.pGrow,S.pHJ,S.pAGrow,S.pAJ,S.stages]);
   if(tgtMemo.has(key))return tgtMemo.get(key);if(tgtMemo.size>40)tgtMemo.clear();
   const at=B=>{const o=bestAt(n,planCtx(B,true))[0];return o.p>=PASS_P?o:null};let out=null;
   if(passStage(n,pushP(S)))out={B:0,lv:lvOf()};
@@ -1238,7 +1317,9 @@ function costForStage(n){
 }
 
 /* 自己點：四項目標等級（空白＝目前等級），預算＝能花的喵幣；爆擊率最多 Lv.450（100%） */
-const MK=['atk','hp','cr','cd'],RID=['rA','rH','rC','rD'],MNAME={atk:'攻擊力',hp:'生命值',cr:'爆擊率',cd:'爆擊傷害'},LVMAX={cr:450};
+const MK=['atk','hp','cr','cd'],RID=['rA','rH','rC','rD'],MNAME={atk:'攻擊力',hp:'生命值',cr:'爆擊率',cd:'爆擊傷害',acr:'高級暴擊率',acd:'高級暴擊傷害'},LVMAX={cr:450,acr:500};
+/* 下一筆錢顯示用：四項加高級暴擊兩項（lv 裡沒有的當作沒點） */
+const BK=['atk','hp','cr','cd','acr','acd'],BSN={atk:'攻',hp:'生',cr:'爆擊',cd:'爆傷',acr:'高爆率',acd:'高爆傷'};
 function costTo(k,a,b){let c=0;for(let L=a;L<b&&L<a+20000;L++)c+=UPC[k](L);return c}
 function manLv(){const L0=lvOf(),t={};MK.forEach((k,i)=>{const v=S.pLv[i];t[k]=Math.min(LVMAX[k]??1e9,Math.max(L0[k],v===''?L0[k]:N(v)))});return t}
 const manCost=t=>{const L0=lvOf();return MK.reduce((a,k)=>a+costTo(k,L0[k],t[k]),0)};
@@ -1291,7 +1372,7 @@ const pct2=p=>p>=0.995?'100%':p>=0.1?(p*100).toFixed(0)+'%':p>=0.01?(p*100).toFi
 const es=n=>'';
 const stg=n=>n<1?'—':`第 ${n} 關${es(n)}`;
 const tiles=(R,R0)=>{const d=(a,b)=>R0&&a-b?`<small class="dl">${a>b?'+':''}${a-b}</small>`:'';
-  return `<div class="main-k"><span>能推到</span><strong>${stg(R.reach)}${d(R.reach,R0?.reach)}</strong></div><div><span>全爆擊極限</span><strong>${stg(R.ceil)}${d(R.ceil,R0?.ceil)}</strong></div>`};
+  return `<div class="main-k"><span>能推到</span><strong>${stg(R.reach)}${d(R.reach,R0?.reach)}</strong></div><div><span>${advOn(S)?'全高級暴擊極限':'全爆擊極限'}</span><strong>${stg(R.ceil)}${d(R.ceil,R0?.ceil)}</strong></div>`};
 let pushT=0;
 function renderPush(){
   try{renderPush0();simSync()}finally{document.querySelectorAll('#pushSum,#planOut,#manOut,#aRes,#tgtOut').forEach(e=>e.classList.remove('busy'))}}
@@ -1330,17 +1411,17 @@ function renderGrind(R,P){
   const sel=$('gN'),lo=Math.max(1,R.reach-4),hi=Math.max(R.ceil,R.reach),want=Number(sel.value);let h='';
   for(let n=lo;n<=hi;n++)h+=`<option value="${n}">第 ${n} 關</option>`;if(sel.dataset.h!==h){sel.innerHTML=h;sel.dataset.h=h}
   const n=sel.dataset.u==='1'&&want>=lo&&want<=hi?want:Math.max(lo,R.reach);sel.value=String(n);if(document.activeElement!==$('pGate'))$('pGate').value=String(S.pGate);
-  const st=pushStage(n),L=[];
+  const st=pushStage(n),L=[],w=P.adv?'高級暴擊':'爆';
   for(let g=0;g<=GATES;g++)L.push({g,x:grind(st,P,g?{nc:g}:{},pRe(),1000)});
   const ok=L.filter(o=>o.x&&o.g<=S.pGate),best=ok.length?ok.reduce((a,b)=>b.x.E<a.x.E*0.999?b:a):null;
   if(!L.some(o=>o.x)){setH($('gOut'),`第 ${n} 關現在過不了，先升級再來刷。`);return}
-  const tr=L.map(({g,x})=>`<tr class="${best&&g===best.g?'gb':g>S.pGate?'gx':''}"><th>${g?`前 ${g} 下都爆`:'不挑'}${best&&g===best.g?' <span class="tag">最快</span>':''}</th><td>${pct2(P.cr**g)}</td><td><b>${x?pct2(x.pc):'—'}</b></td><td>${x?`${fmtT(x.E)}<small>開打 ${Math.round(x.tries).toLocaleString()} 次</small>`:'—'}</td></tr>`).join('');
+  const tr=L.map(({g,x})=>`<tr class="${best&&g===best.g?'gb':g>S.pGate?'gx':''}"><th>${g?`前 ${g} 下都${w}`:'不挑'}${best&&g===best.g?' <span class="tag">最快</span>':''}</th><td>${pct2(P.cr**g)}</td><td><b>${x?pct2(x.pc):'—'}</b></td><td>${x?`${fmtT(x.E)}<small>開打 ${Math.round(x.tries).toLocaleString()} 次</small>`:'—'}</td></tr>`).join('');
   const z=L[0].x,b=best&&best.x,q=bossNeed(st,P);
   const boss=q&&q.need>0?`<p class="pt2">打到王時看血量</p><table class="cmp" id="bTbl"><tbody>`+
     `<tr><th>3 隻小怪剛清完</th><td>至少 <b>${kUp(q.need)}</b></td></tr>${q.need>q.one?`<tr><th>王打完第一輪後</th><td>至少 <b>${kUp(q.need-q.one)}</b></td></tr>`:''}`+
     `${q.p10>q.need?`<tr><th>想要有一成機會<small>小怪剛清完時</small></th><td>至少 <b>${kUp(q.p10)}</b></td></tr>`:''}</tbody></table>`+
-    `<span class="hint">你爆擊一下 ${kDn(P.A*P.cdm)}，打王要爆 ${q.nb} 下；王打你一下 ${kDn(q.one)}，這段時間會打 ${Math.round(q.need/q.one)} 輪。剛好這個血量時要全爆才過得了；不到就直接重來${q.lo<q.need?`（清怪的時機剛好時，${kUp(q.lo)} 也有機會）`:''}。前面每下都爆的話，清完小怪會剩 ${kDn(q.top)}${q.p10>=q.top?'，要更有機會就先升生命':''}。</span>`:'';
-  setH($('gOut'),(b?`第 ${n} 關：${best.g?`<strong>前 ${best.g} 下沒有都爆就重來</strong>`:'<strong>不用挑，每場打完</strong>'}最快，平均 <strong>${fmtT(b.E)}</strong>${best.g&&z?`（不挑要 ${fmtT(z.E)}）`:''}`:`第 ${n} 關在你來得及重來的範圍內過不了。`)+
+    `<span class="hint">你${P.adv?'高級暴擊':'爆擊'}一下 ${kDn(P.A*P.cdm)}，打王要${w} ${q.nb} 下；王打你一下 ${kDn(q.one)}，這段時間會打 ${Math.round(q.need/q.one)} 輪。剛好這個血量時要全${w}才過得了；不到就直接重來${q.lo<q.need?`（清怪的時機剛好時，${kUp(q.lo)} 也有機會）`:''}。前面每下都${w}的話，清完小怪會剩 ${kDn(q.top)}${q.p10>=q.top?'，要更有機會就先升生命':''}。</span>`:'';
+  setH($('gOut'),(b?`第 ${n} 關：${best.g?`<strong>前 ${best.g} 下沒有都${w}就重來</strong>`:'<strong>不用挑，每場打完</strong>'}最快，平均 <strong>${fmtT(b.E)}</strong>${best.g&&z?`（不挑要 ${fmtT(z.E)}）`:''}`:`第 ${n} 關在你來得及重來的範圍內過不了。`)+
     `<div class="scroll" role="region" aria-label="前幾下都爆擊的通關率" tabindex="0"><table class="cmp" id="gTbl"><thead><tr><th>開局</th><th>機率</th><th>通關率</th><th>平均多久</th></tr></thead><tbody>${tr}</tbody></table></div>`+
     (S.pGate<GATES?`<span class="hint">變淡的是第 ${S.pGate} 下之後的情況，給你看運氣好時有多少機會。要不要用它來挑，改上面的「最多看到第幾下」。</span>`:'')+boss);
 }
@@ -1367,7 +1448,7 @@ function renderMan(R,rec){
   const same=rec&&MK.every(k=>rec.lv[k]===T[k]),n0=Math.max(1,R.reach),n1=Math.max(R3.ceil,rec?rec.R2.ceil:0,n0);let st='';
   for(let n=n0;n<=n1;n++){const a=pAt(R,n),c=pAt(R3,n),r=rec&&!same?pAt(rec.R2,n):null;
     st+=`<tr><td>${n}${es(n)}</td><td>${pct2(a.p)}</td>${r?`<td>${pct2(r.p)}</td>`:''}<td class="${n<=R3.reach?'ok':''}"><b>${pct2(c.p)}</b></td><td>${runsCell(n,P3,c.p)}</td></tr>`}
-  setH($('manOut'),`<div class="scroll" role="region" aria-label="點法比較" tabindex="0"><table class="cmp"><thead><tr><th></th><th>能推到</th><th>全爆擊極限</th><th>掛機每小時</th></tr></thead><tbody>${rows}</tbody></table></div>`+diff+
+  setH($('manOut'),`<div class="scroll" role="region" aria-label="點法比較" tabindex="0"><table class="cmp"><thead><tr><th></th><th>能推到</th><th>${advOn(S)?'全高級暴擊極限':'全爆擊極限'}</th><th>掛機每小時</th></tr></thead><tbody>${rows}</tbody></table></div>`+diff+
     `<details class="adv" open><summary>每一關的通關率</summary><div class="scroll" role="region" aria-label="你的點法各關通關率" tabindex="0"><table class="cmp" id="manTbl"><thead><tr><th>關卡</th><th>現在</th>${rec&&!same?'<th>推薦</th>':''}<th>你的點法</th><th>平均打幾場<small>你的點法</small></th></tr></thead><tbody>${st}</tbody></table></div></details>`);
 }
 function schedulePush(){clearTimeout(pushT);if($('pushFold').open)document.querySelectorAll('#pushSum,#planOut,#manOut,#aRes,#tgtOut').forEach(e=>e.classList.add('busy'));pushT=setTimeout(renderPush,150)}
@@ -1377,17 +1458,24 @@ function buyWait(left,r0){if(!(r0>0))return'';const h=left/r0,m=Math.max(1,Math.
 /* 其他路線：跳 1～5 格各自最便宜的點法（從現在起算），收合；重畫時保留展開狀態 */
 let routesOpen=false;
 function routesHTML(r0,p,L0){const R=p.routes||[];if(R.length<2)return'';const SN={atk:'攻',hp:'生',cr:'爆擊',cd:'爆傷'};
-  const rows=R.map(q=>`<tr${q===p?' class="me"':''}><td class="rn">${q===p?'★ ':''}${gameFmt(q.r*3)}</td><td>${MK.filter(k=>q.lv[k]>L0[k]).map(k=>`<span class="nw">${SN[k]} ${q.lv[k]}</span>`).join('・')}</td><td class="rn">${gameCeil(q.cost)}</td><td class="rn">${q.s}</td><td class="rn">${K(q.r)}</td><td class="rn">${Math.ceil(q.cost/(q.r-r0))}</td></tr>`).join('');
-  return`<details class="rt"${routesOpen?' open':''}><summary>看其他路線</summary><p class="bs">商店 3 小時的數字跳 1～5 格，各自最便宜的點法（花費從現在起算）；★＝回本最快，就是上面那筆。</p>`+
+  const rows=R.map(q=>`<tr${q===p?' class="me"':''}><td class="rn">${q===p?'★ ':''}${gameFmt(q.r*3)}</td><td>${BK.filter(k=>(q.lv[k]??L0[k])>L0[k]).map(k=>`<span class="nw">${BSN[k]} ${q.lv[k]}</span>`).join('・')}</td><td class="rn">${gameCeil(q.cost)}</td><td class="rn">${q.s}</td><td class="rn">${K(q.r)}</td><td class="rn">${Math.ceil(q.cost/(q.r-r0))}</td></tr>`).join('');
+  return`<details class="rt"${routesOpen?' open':''}><summary>看其他路線</summary><p class="bs">商店 3 小時的數字跳 1～5 格，各自最便宜的點法（花費從現在起算）；★＝回本最快，就是上面那筆（它不是那格最便宜的，就多列一行）。</p>`+
     `<table><thead><tr><th class="rn">商店</th><th>點法（目標等級）</th><th class="rn">花費</th><th class="rn">關</th><th class="rn">每小時</th><th class="rn">回本<br>小時</th></tr></thead><tbody>${rows}</tbody></table></details>`}
 $('buyCard').addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('rt'))routesOpen=e.target.open},true);
+/* 卡片下方一句話：點攻擊／爆傷和轉點高級暴擊，哪個回本快 */
+function renderJudge(){const el=$('advJudge'),o=nextBuy(),a=o.adv,b=o.base,L0=lvOf();
+  if(!a){setH(el,'');return}
+  const h=a.cost/(a.r-o.r0),hb=b?b.cost/(b.r-o.r0):Infinity,fill=L0.cr<LVMAX.cr?'爆擊點滿＋':'',
+    what=`${fill}高爆率 Lv.${a.lv.acr}、高爆傷 Lv.${a.lv.acd}`,note='<br><span class="hint">高級暴擊的價格是照截圖推算的。</span>';
+  if(o.pick&&o.pick.adv)setH(el,`現在轉點高級暴擊比較划算：${what}，花 ${gameCeil(a.cost)}，每小時多 ${K(a.r-o.r0)}，約 ${Math.ceil(h)} 小時回本${b?`；點攻擊／爆傷要 ${Math.ceil(hb)} 小時回本`:''}。`+note);
+  else setH(el,`先點攻擊／爆傷（約 ${Math.ceil(hb)} 小時回本）。轉點高級暴擊（${what}）要 ${gameCeil(a.cost)}，約 ${Math.ceil(h)} 小時回本，還不划算。`+note)}
 function renderBuy(){
   const box=$('buyCard'),T='<p class="bt">下一筆錢</p>';
   document.querySelectorAll('.gc.buy').forEach(e=>e.classList.remove('buy'));
-  if(!(atkOf(S)>0&&hpOf(S)>0))return setH(box,T+'<p class="bm">先填攻擊力和生命值。</p>');
-  const{r0,pick:p}=nextBuy();
+  if(!(atkOf(S)>0&&hpOf(S)>0)){setH($('advJudge'),'');return setH(box,T+'<p class="bm">先填攻擊力和生命值。</p>')}
+  const{r0,pick:p}=nextBuy();renderJudge();
   if(!p)return setH(box,T+'<p class="bm">目前加點，商店 3 小時的數字都跳不到下一個 0.1M，先存著。</p>');
-  const L0=lvOf(),up=MK.filter(k=>p.lv[k]>L0[k]),g=pGoldOf()?.v??0,ok=g>=p.cost,
+  const L0=lvOf(),up=BK.filter(k=>(p.lv[k]??L0[k])>L0[k]),g=pGoldOf()?.v??0,ok=g>=p.cost,
     n=up.map(k=>`<span class="nw">${MNAME[k]} Lv.${L0[k]} → ${p.lv[k]}</span>`).join('、'),
     go=`改掛第 ${p.s} 關，每小時 ${K(p.r)}（+${K(p.r-r0)}）・商店 3 小時 ${gameFmt(r0*3)} → ${gameFmt(p.r*3)}・約 ${Math.ceil(p.cost/(p.r-r0))} 小時回本`;
   for(const k of up){const card=$(k).closest('.gc');if(card)card.classList.add('buy')}
@@ -1399,7 +1487,7 @@ function all(){{const u=/[KkMm萬]\s*$/.test(String(S.pGold).trim());for(const i
 renderSettings();renderResults();renderBuy();schedulePush();syncTk();scheduleTk();scheduleWk();if(!ioDirty&&document.activeElement!==$('io'))$('io').value=JSON.stringify(S);save()}
 
 for(const k of INPUTS){const el=$(k);
-  el.addEventListener('input',()=>{const v=el.value;if(v!==''){S[k]=k in LVK?fromLv(k,N(v)):N(v);all()}});
+  el.addEventListener('input',()=>{const v=el.value;if(v!==''){S[k]=k in LVK?fromLv(k,N(v)):k in ACLAMP?ACLAMP[k](v):N(v);all()}});
   /* 離開欄位時把畫面改回實際採用的值（例如清空或填 0 秒時，計算仍用原本的值） */
   el.addEventListener('blur',()=>{if(el.value!==shown(k))el.value=shown(k)});
 }
@@ -1459,13 +1547,13 @@ function simSync(){
   if(SIM.pause&&!SIM.log.length)simPreview();
 }
 function simSetup(n,P){const st=pushStage(n);
-  return `第 ${n} 關：小怪 ${hpF(st.M)}×3、王 ${hpF(st.B)}，小怪打你 ${flF(st.dm)}、王 ${flF(st.db)}。你：攻擊 ${flF(P.A)}、爆擊 ${flF(P.A*P.cdm)}（${(P.cr*100).toFixed(1).replace(/\.0$/,'')}%）、生命 ${hpF(P.HP)}。`}
+  return `第 ${n} 關：小怪 ${hpF(st.M)}×3、王 ${hpF(st.B)}，小怪打你 ${flF(st.dm)}、王 ${flF(st.db)}。你：${P.adv?'爆擊':'攻擊'} ${flF(P.A)}、${P.adv?'高級暴擊':'爆擊'} ${flF(P.A*P.cdm)}（${(P.cr*100).toFixed(1).replace(/\.0$/,'')}%）、生命 ${hpF(P.HP)}。`}
 function simPreview(){if(!$('simFold').open||!simR)return;const n=Number($('simN').value),P=simP();
   cancelAnimationFrame(SIM.raf);Object.assign(SIM,{st:pushStage(n),P,n,log:[],g:0,end:0,prep:0,pause:true,done:-1,pre:simSetup(n,P),res:''});
   $('simSt').textContent=SIM.pre;$('simLog').tBodies[0].innerHTML='';$('simPause').disabled=true;$('simPause').textContent='暫停';simDraw()}
 /* 一場的結果文字 */
 function simRes(r,log,P){const sh=log.filter(e=>e.w==='p'),c=sh.filter(e=>e.c).length,cp=sh.length?Math.round(c/sh.length*100):0,ls=log[log.length-1],t=ls?ls.t:0;
-  const cs=`${sh.length} 槍，爆擊 ${c} 次（${cp}%）`;
+  const cs=`${sh.length} 槍，${P.adv?'高級暴擊':'爆擊'} ${c} 次（${cp}%）`;
   if(r[0])return `通關：${cs}，第一槍到打死王 ${t.toFixed(1)} 秒。`;
   if(r[2])return `第 ${sh.length} 下不夠好，放棄重來。`;
   const hp=[...UNAME.keys()].map(i=>{const e=sh.filter(x=>x.i===i).pop();return e?e.hp:null}),bi=sh.length?sh[sh.length-1].i:0;
@@ -1474,7 +1562,7 @@ function simPlay(n,P,log,r,pre){
   cancelAnimationFrame(SIM.raf);const prep=Math.min(2,pRe());
   Object.assign(SIM,{st:pushStage(n),P,n,log,r,prep,g:-prep,end:(log.length?log[log.length-1].t:0)+0.9,pause:false,done:-1,last:0,pre,res:simRes(r,log,P),sp:Number($('simSp').value)||1});
   $('simLog').tBodies[0].innerHTML=log.map((e,j)=>{const tm=e.t.toFixed(2);
-    if(e.w==='p')return `<tr data-j="${j}"><td>${tm}</td><td${e.c?' class="crit"':''}>你${e.c?'爆擊':'打'}${UNAME[e.i]} ${hpF(e.d)}</td><td>${UNAME[e.i]} ${hpF(e.hp)}</td></tr>`;
+    if(e.w==='p')return `<tr data-j="${j}"><td>${tm}</td><td${e.c?' class="crit"':''}>你${e.c?(P.adv?'高級暴擊':'爆擊'):(P.adv?'爆擊':'打')}${UNAME[e.i]} ${hpF(e.d)}</td><td>${UNAME[e.i]} ${hpF(e.hp)}</td></tr>`;
     const s=e.hit.reduce((a,h)=>a+h[1],0);return `<tr data-j="${j}"><td>${tm}</td><td>${e.hit.map(h=>UNAME[h[0]]).join('、')}打你 ${hpF(s)}</td><td>你 ${hpF(e.php)}</td></tr>`}).join('');
   $('simSt').textContent=pre;$('simPause').disabled=false;$('simPause').textContent='暫停';
   SIM.raf=requestAnimationFrame(simTick)}
@@ -1574,7 +1662,7 @@ function simRun(){const n=Number($('simN').value),P=simP(),st=pushStage(n),p=win
   let tries=0,fin=0,t=0,seed=s0,r=null;
   while(tries<200000&&performance.now()-T0<2000){seed=s0+tries*0x9E3779B9|0;r=fightT(st,P,rng32(seed),k,null,nc);tries++;if(!r[2])fin++;t+=r[1]*SHOT+(r[0]?0:re);if(r[0])break}
   const log=[];r=fightT(st,P,rng32(seed),k,log,nc);
-  const kk=ruleTx(c||{}),avg=c?`這關平均 ${fmtT(c.E)}，`:'';
+  const kk=ruleTx(c||{},P.adv),avg=c?`這關平均 ${fmtT(c.E)}，`:'';
   const head=r[0]?`刷到第 ${tries.toLocaleString()} 次過了（${kk}）：其中 ${fin.toLocaleString()} 場打完，遊戲時間 ${fmtT(t)}。${avg}下面播的是過的那一場。`
     :`刷了 ${tries.toLocaleString()} 次（遊戲時間 ${fmtT(t)}）還沒過，先停在這裡。下面播的是最後一場。`;
   simPlay(n,P,log,r,simSetup(n,P)+' '+head)}
@@ -1623,7 +1711,7 @@ function eqDist(t,n){const m=new Map();for(const[i,p]of simDraw3(t,n).d){const b
 const tkEv=new Map();
 function tkEval(i,j,B){
   const S0=S;S=eqPut(eqPut(S,0,i),1,j);
-  try{const key=JSON.stringify([Math.floor(B),S.atk,S.hp,S.cr,S.cd,S.eqA,S.eqAp,S.eqH,S.eqHp,S.pR,S.pGrow,S.pHJ,S.pAGrow,S.pAJ,S.stages]);if(tkEv.has(key))return tkEv.get(key);if(tkEv.size>400)tkEv.clear();
+  try{const key=JSON.stringify([Math.floor(B),S.atk,S.hp,S.cr,S.cd,S.acr,S.acd,S.eqA,S.eqAp,S.eqH,S.eqHp,S.pR,S.pGrow,S.pHJ,S.pAGrow,S.pAJ,S.stages]);if(tkEv.has(key))return tkEv.get(key);if(tkEv.size>400)tkEv.clear();
     const b=planBuild(B,true,true),o={lv:b.lv,reach:b.n,s:b.s,idle:idleOf(b.Q).r};tkEv.set(key,o);return o}
   finally{S=S0}}
 /* L＝[大砲, 戰車, 機率] 的清單，合起來看。reach＝至少有一半機會推到的關 */
@@ -1718,12 +1806,14 @@ function wkCtx(){
   /* 能掛到第幾關：過了的，加上現在單場 5% 以上的 */
   const lim=lv=>{const P=pushP(lvStats(lv));let k=mx;while(k<150&&winRate(k+1,P)>=WK_PASS)k++;return k};
   const memo=new Map();
-  const idle=(lv,lm)=>{const key=lv.atk+','+lv.cr+','+lv.cd+','+lm;let o=memo.get(key);if(o)return o;
-    const P=eff(lvStats(lv)),a=N(P.atk),c=Math.min(1,Math.max(0,N(P.cr)/100)),m=mult(P);
-    /* 先粗估每關幾下，只仔細算最有機會的 6 關 */
+  const idle=(lv,lm)=>{const key=lv.atk+','+lv.cr+','+lv.cd+','+lm+','+(lv.acr??S.acr)+','+(lv.acd??S.acd);let o=memo.get(key);if(o)return o;
+    const P=eff(lvStats(lv)),ad=advOn(P),a=ad?Math.floor(N(P.atk)*mult(P)+1e-9):N(P.atk),c=ad?advP(P):Math.min(1,Math.max(0,N(P.cr)/100)),m=ad?advM(P):mult(P);
+    /* 先粗估每關幾下排順序，最有機會的 6 關仔細算。高級暴擊生效時粗估不準（12/30 審查重現漏掉第 89 關），
+       其他關再用「每一下都打最高傷害」的殺數當上限（每下更痛不會殺更少），上限還贏得過目前最好的才仔細算。
+       沒開高級暴擊維持只算前 6 關（爆擊率沒滿時上限太鬆、會多算很多關，改輸入會變慢） */
     const h=v=>{if(v<=a)return 1;const k=Math.ceil(v/a),j=Math.ceil(v/(a*m));return j===1?(c>0?(1-(1-c)**k)/c:k):Math.min(k,j/Math.max(c,1e-3))};
-    const T=X.filter(x=>x.s<=lm).map(x=>({x,e:x.g/(.5+3*h(x.m)+h(x.b))})).sort((p,q)=>q.e-p.e).slice(0,6);
-    o={s:0,r:0};for(const{x}of T){const r=rate(x,P);if(r>o.r)o={s:x.s,r}}memo.set(key,o);return o};
+    const T=X.filter(x=>x.s<=lm).map(x=>({x,e:x.g/(.5+3*h(x.m)+h(x.b))})).sort((p,q)=>q.e-p.e);
+    o={s:0,r:0};T.forEach(({x},i)=>{if(i>=6&&(!ad||ubK(x,P)*x.g*15<=o.r))return;const r=rate(x,P);if(r>o.r)o={s:x.s,r}});memo.set(key,o);return o};
   return{L0,week,open,D,H,g,days,mx,lim,idle,MAX:{atk:PCN.atk,hp:L0.hp,cr:LVMAX.cr,cd:PCN.cd}}}
 const wkCost=(a,b)=>MK.reduce((s,k)=>s+pcost(k,a[k],b[k]),0);
 /* 花 B 喵幣、不超過 F，每小時收益最高的點法；同樣收益就少花一點 */
@@ -1785,7 +1875,7 @@ function wkHtml(o){
     `<p class="pm">${k?`第 ${n} 關單場 ${pct2(winRate(n,P))}，平均要刷 ${fmtT(k.E)}，運氣差會再久兩三倍。`:''}${o.sw===-1?'現在就要開始點生命。':o.sw?`${wkWhen(o.sw,c)}才開始點生命，之前都點收益。`:''}</p>`;
   let pv=L0;const tr=rows.map(x=>{const t=`<tr><th scope="row">${wkWhen(x.d,c)}<small>${x.cost>=1e3?'花 '+gameFmt(x.cost):'先存著'}</small></th>${MK.map(q=>`<td class="${x.lv[q]>pv[q]?'up':''}">${x.lv[q]}</td>`).join('')}<td>${K(x.r)}<small>第 ${x.st} 關</small></td></tr>`;pv=x.lv;return t}).join('');
   return h+`<p class="pt2">每次點到幾級<small>　綠字是這次要點的</small></p><div class="scroll" role="region" aria-label="每天點到幾級" tabindex="0"><table class="cmp" id="wkTbl"><thead><tr><th>時間</th><th>攻擊</th><th>生命</th><th>爆擊率</th><th>爆傷</th><th>每小時</th></tr></thead><tbody>${tr}</tbody></table></div>`+
-    `<span class="hint">一天算 ${(24*WK_EFF).toFixed(1)} 小時掛機${c.D>=2?'，最後半天留給推關':''}。裝備用現在的，抽到更好的、或每天復盤時，把等級、裝備和喵幣改成實際的再看一次。第 55 關以後的怪和喵幣是照前面的規律推算，天數越長誤差越大。${L.cr>=LVMAX.cr?'爆擊率點滿後的新能力還沒有資料，沒有算進去。':''}</span>`}
+    `<span class="hint">一天算 ${(24*WK_EFF).toFixed(1)} 小時掛機${c.D>=2?'，最後半天留給推關':''}。裝備用現在的，抽到更好的、或每天復盤時，把等級、裝備和喵幣改成實際的再看一次。第 55 關以後的怪和喵幣是照前面的規律推算，天數越長誤差越大。${L.cr>=LVMAX.cr?'高級暴擊照你填的等級算，養成規劃還不會建議點它們；要不要轉點看「下一筆錢」。':''}</span>`}
 let wkRunId=0,wkT=0;const wkProg=s=>{const e=$('wkProg');setT(e,s);e.hidden=!s};
 function renderWk(){
   const out=$('wkOut'),id=++wkRunId,say=h=>{out.classList.remove('busy');setH(out,h)};
