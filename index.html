@@ -66,6 +66,7 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 .fx.lv i{font-size:13px}
 .fx.lv input{padding-left:30px}
 .gl small b{color:#ffd23d;font-weight:700}
+#advCritSlot .vf label small b{color:#ffd23d;font-weight:700}
 .gp input{background:#221d27;border-color:#544b5d;color:#fff;font:600 18px Fredoka,"Noto Sans TC",sans-serif;text-align:right;padding:7px 10px}
 .gp input:focus{border-color:var(--gold)}
 .fx.u i[hidden]{display:none}
@@ -78,7 +79,7 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 .warn::before{content:"⚠ "}
 .warn[hidden]{display:none}
 .gp .panel{color:var(--ink)}
-.gp>.vf label,.gp #advFold label,.gp #advFold .hint{color:#b9b0bd}
+.gp>.vf label,.gp #advCritSlot .vf label,.gp #advFold label,.gp #advFold .hint{color:#b9b0bd}
 .gp input[aria-invalid=true]{border-color:#ffd257;box-shadow:0 0 0 2px rgba(242,180,27,.35)}
 .gc.eq .ic{grid-row:span 3}
 .eqp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
@@ -394,8 +395,13 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
       <label class="gl" for="cd">爆擊傷害<small>填等級＝<b id="v_cd"></b></small></label>
       <span class="fx pre lv"><i>Lv</i><input type="number" id="cd" aria-describedby="w_cd" inputmode="numeric" min="0" enterkeyhint="next"></span>
       <p class="warn" id="w_cd" role="status" hidden></p></div>
+    <div id="advCritSlot">
+      <p class="gt">高級暴擊<small id="advNote"></small></p>
+      <div class="vf v2 prog"><label><span>高級暴擊率 <small>＝<b id="v_acr"></b></small></span><span class="fx pre lv"><i>Lv</i><input type="number" id="acr" inputmode="numeric" min="0" max="500" enterkeyhint="next"></span></label><label><span>高級暴擊傷害 <small>＝<b id="v_acd"></b></small></span><span class="fx pre lv"><i>Lv</i><input type="number" id="acd" inputmode="numeric" min="0" enterkeyhint="next"></span></label></div>
+    </div>
     <p class="gt">進度<small>養成規劃、推關共用</small></p>
     <div class="vf v2 prog"><label>手上的喵幣<span class="fx u"><i>M</i><input type="text" id="wkG" inputmode="decimal" autocomplete="off" placeholder="例如 1.1"></span></label><label>目前過到第幾關<input type="number" id="pMax" inputmode="numeric" min="1" max="150" step="1" placeholder="例如 45"></label></div>
+    <p class="hint" id="advJudge"></p>
     <p class="gt">裝備<small>目前裝著的大砲和戰車</small></p>
     <div class="gc eq" role="group" aria-labelledby="eqCannon"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="20" width="26" height="12" rx="3" transform="rotate(-25 19 26)" fill="#5a5260"/><rect x="26" y="8" width="12" height="20" rx="2" transform="rotate(-25 32 18)" fill="#9a93a0"/><circle cx="12" cy="36" r="5" fill="#2b2531" stroke="#9a93a0" stroke-width="3"/></svg></span>
       <span class="gl" id="eqCannon">大砲</span>
@@ -410,16 +416,6 @@ i.es{font-style:normal;font-size:11px;font-weight:600;color:var(--mute);border:1
       <div id="tot"></div>
       <div class="crit"><div id="critHit"></div>
       <div class="tf">可以對照戰鬥中爆擊跳出來的數字</div></div>
-    </div>
-    <div id="advCritSlot">
-      <p class="gt">高級暴擊<small id="advNote"></small></p>
-      <div class="gc"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="15" fill="none" stroke="#f2b41b" stroke-width="4"/><circle cx="24" cy="24" r="6" fill="#f2b41b"/><path d="M24 3v10M24 35v10M3 24h10M35 24h10" stroke="#f2b41b" stroke-width="4" stroke-linecap="round"/></svg></span>
-        <label class="gl" for="acr">高級暴擊率<small>填等級＝<b id="v_acr"></b></small></label>
-        <span class="fx pre lv"><i>Lv</i><input type="number" id="acr" inputmode="numeric" min="0" max="500" enterkeyhint="next"></span></div>
-      <div class="gc"><span class="ic"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2l4 13 12-8-5 13 13 2-12 6 9 11-14-3-2 12-5-11-8 9 1-13-13-1 11-7-8-11 13 4z" fill="#f2b41b"/></svg></span>
-        <label class="gl" for="acd">高級暴擊傷害<small>填等級＝<b id="v_acd"></b></small></label>
-        <span class="fx pre lv"><i>Lv</i><input type="number" id="acd" inputmode="numeric" min="0" enterkeyhint="next"></span></div>
-      <p class="hint" id="advJudge"></p>
     </div>
     <details class="adv" id="setFold"><summary>設定（怪的強度、關卡資料、分享）</summary>
     <details class="adv" id="advFold"><summary>進階設定（怪的強度）</summary>
